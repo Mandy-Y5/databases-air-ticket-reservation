@@ -1,4 +1,20 @@
-# Alignment with the professor's Project 1
+# Alignment with Project 1 and the full-mark Project 2 submission
+
+## Current authoritative baseline (October 21, 2026)
+
+The user supplied their full-mark Project 2 submission: all four unmodified originals are in reference/project2_submission/. The PDF was visually reviewed and all ten CREATE TABLE definitions were compared against schema.sql. They match exactly after adding AUTO_INCREMENT to ticket_id. The application therefore now has a concrete submitted Part 2 baseline, rather than relying only on a derived conversion. This is the user's full-mark work; it is not presented as professor-authored Part 2 SQL.
+
+The original insert script is supported by seed-project2 on an initialized empty target. It preserves SHA-256 hashes, original status strings, ticket IDs, foreign keys, permission rows and all timestamps. No records are merged into the existing rolling demo: its agent@example.com account already exists with a different password. The two independent databases prevent identity and ticket-ID collisions.
+
+SHA-256 and original completed/in-progress/upcoming/delayed statuses are supported without rewriting the supplied rows. New registrations and the older demo retain the prior Part 3 MD5 convention. Completed is treated as Arrived in journey reports and chip styling. Staff can still choose the existing five UI status labels when intentionally changing a flight status.
+
+The only missing information in the source data is historical purchase dates. The date-only extension permits NULL for imported tickets, rendered Unknown. Date-based reports exclude them; all six still count toward flight capacity and appear in ticket lists/manifests. New purchases record the real UTC date. Original flight timestamps are historical as of this revision, so future search is intentionally empty in the original dataset. See README for accounts, date filters and setup.
+
+Regression checks reproduce all four supplied query results, validate all three role logins, staff permission denial, completed history, unknown-date handling, future purchases using original lowercase status, safe refusal on nonempty import, atomic rollback, and exact core DDL matching. Existing authorization and last-seat tests continue to pass.
+
+The remaining sections record the earlier Project 1 alignment and legacy migration for reference.
+
+## Earlier Project 1 alignment
 
 ## Sources checked
 

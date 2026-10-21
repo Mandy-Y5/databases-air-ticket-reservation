@@ -63,3 +63,12 @@ All anonymous protected GETs redirect to login. Missing/invalid CSRF yields 400.
 - Public status accepts `airline=China Eastern` and `number=MU200` without a date, showing the in-progress flight. The optional arrival/departure date lookup still works.
 - Staff Sales reports contains Flight status breakdown. Across an all-history window China Eastern has 12 flights, including 1 Delayed; the other airline is excluded.
 - Compare schema.sql with reference/part2_v1_derived.sql: all ten original table definitions match except the documented ticket ID AUTO_INCREMENT allocator. There are 12 core foreign keys and 1 reporting-extension foreign key.
+
+## Full-mark Project 2 submission
+
+- Initialize a new empty database and run seed-project2; expect 5 flights and 6 tickets. A second import refuses without changing rows.
+- Log in with each original account in README; staff02 must be denied permission management. Incorrect SHA-256 passwords must fail.
+- Query status for China Eastern/MU589 and MU591 to verify original in-progress/completed values.
+- Alice's All reservations includes three original tickets and Unknown purchase dates. Purchase-date reports exclude them, while staff manifests and completed-flight history retain them.
+- Use the original dates in flight filters. All original departures are past as of October 21, 2026, so upcoming search is empty.
+- Create a future flight as staff01, buy as a customer/authorized agent, and verify a new ticket ID above 6 and a real UTC purchase date.

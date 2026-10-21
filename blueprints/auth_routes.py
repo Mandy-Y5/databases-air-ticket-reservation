@@ -1,7 +1,7 @@
 import hmac
 import pymysql
 from flask import Blueprint,g,flash,render_template,request,redirect,session,url_for,abort
-from auth import hash_password,ROLE_QUERY,csrf_token,home_endpoint
+from auth import hash_password,verify_password,ROLE_QUERY,csrf_token,home_endpoint
 from services import InputError,field,email,integer,date_value
 from db import execute,one,transaction
 from queries import Q
@@ -18,7 +18,7 @@ def login():
             identity=field('username',maxlen=50) if role=='staff' else email();password=request.form.get('password','')
             agent_id=integer('booking_agent_id') if role=='agent' else None
             user=one(Q[ROLE_QUERY[role]],{'identity':identity})
-            if not user or not hmac.compare_digest(user['password'].lower(),hash_password(password)):
+            if not user or not verify_password(password,user['password']):
                 raise InputError('password','The email or password does not match. Check your account type and try again.')
             if role=='agent' and user['booking_agent_id']!=agent_id:
                 raise InputError('booking_agent_id','The booking agent ID does not match this email account.')

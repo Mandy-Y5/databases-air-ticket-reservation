@@ -24,6 +24,14 @@ def register_cli(app):
         except Exception:get_db().rollback();raise
         click.echo('Seeded 24 flights / 60 purchases. Demo password: password123.')
 
+    @app.cli.command('seed-project2')
+    def seed_project2():
+        """Import the user's original Project 2 rows into an initialized EMPTY schema."""
+        from project2_import import import_project2
+        try:counts=import_project2()
+        except ValueError as exc:raise click.ClickException(str(exc)) from exc
+        click.echo('Original Project 2 imported: '+str(counts)+'. Purchase dates remain unknown.')
+
     @app.cli.command('check-db')
     def check_db():
         """Verify connectivity and reservation consistency without changing data."""

@@ -1,5 +1,5 @@
 -- Waypoint / Professor Part 1 v1 relational mapping.
--- Core ten tables follow the prior final v1 conversion, not the later pasted schema.
+-- Core ten tables match the user-supplied full-mark Project 2 submission.
 -- ticket_id AUTO_INCREMENT is an application allocation detail; its PK is unchanged.
 -- Import into a NEW empty database. No DROP statements.
 CREATE TABLE airline (
@@ -94,11 +94,12 @@ CREATE TABLE ticket (
     FOREIGN KEY (booking_agent_email) REFERENCES booking_agent(email)
 ) ENGINE=InnoDB;
 
--- Part 3 reporting extension: v1 ER has no purchase date attribute.
+-- Part 3 reporting extension: Project 2 has no purchase date attribute.
+-- NULL means an imported historical date is unknown; never infer it from departure.
 -- Ownership and assisting agent stay in ticket, as mapped from professor v1.
 CREATE TABLE ticket_purchase (
     ticket_id INT PRIMARY KEY,
-    purchase_date DATE NOT NULL,
+    purchase_date DATE NULL,
     FOREIGN KEY (ticket_id) REFERENCES ticket(ticket_id)
 ) ENGINE=InnoDB;
 CREATE INDEX ix_ticket_purchase_date ON ticket_purchase(purchase_date);

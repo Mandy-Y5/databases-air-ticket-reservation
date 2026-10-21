@@ -13,6 +13,16 @@ def hash_password(password):
     return hashlib.md5(password.encode('utf-8')).hexdigest()
 
 
+def verify_password(password, stored):
+    # User's full-mark Part 2 seed uses SHA2(...,256); older Part 3 demo uses MD5.
+    # Preserve stored hashes; new registrations retain the Part 3 MD5 convention.
+    stored=stored.lower()
+    if len(stored)==64:candidate=hashlib.sha256(password.encode('utf-8')).hexdigest()
+    elif len(stored)==32:candidate=hash_password(password)
+    else:return False
+    return hmac.compare_digest(stored,candidate)
+
+
 def csrf_token():
     if not session.get('csrf'):session['csrf']=secrets.token_hex(32)
     return session['csrf']

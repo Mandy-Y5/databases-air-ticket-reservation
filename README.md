@@ -7,7 +7,7 @@ Waypoint includes all 27 use cases in the supplied build brief: public search/st
 
 ## Professor Part 1 v1 baseline
 
-This revision follows the professor's **Project_1.pdf** and **part 1_solution_v1.pdf**, both included in `reference/`. The ten core tables use the prior final relational conversion of that ER diagram. That conversion is a derived student/AI artifact, not a separately retrieved professor Part 2 SQL solution.
+This revision uses the user-supplied **full-mark Project 2 submission** as the authoritative relational schema: `reference/project2_submission/01_create_tables-2.sql`, accompanied by its PDF diagram, insert script and query results. Its ten core CREATE TABLE definitions match this application, except the documented ticket AUTO_INCREMENT allocator. The professor Project 1 text and v1 ER remain supporting references. The submission is the user's work, not a separately retrieved professor Part 2 solution.
 
 - Airline/airport identifiers are `airline.name` and `airport.name`; airplane is keyed by `(airline_name, id)` and flight by `(airline_name, flight_num)`.
 - `booking_agent.email` is the primary key. `booking_agent_ID` is an additional credential and is not assigned an unsupported global UNIQUE constraint.
@@ -86,7 +86,7 @@ Terminate HTTPS at your reverse proxy and keep MySQL private. Use `COOKIE_SECURE
 
 ## Demo accounts
 
-**All seeded passwords are `password123`, stored as MD5 as explicitly required.** Customers sign in with email/password. Agents must also enter their listed agent ID. Staff use the username field; seeded staff happen to have email-shaped usernames.
+**All rolling-demo seeded passwords are `password123`, stored as MD5 as explicitly required.** Customers sign in with email/password. Agents must also enter their listed agent ID. Staff use the username field; seeded staff happen to have email-shaped usernames.
 
 | Account type | Email / username | Details |
 |---|---|---|
@@ -161,3 +161,38 @@ Tests cover all role pages, CRUD and permission boundaries, duplicate-email regi
 安装依赖后，先创建独立数据库，设置上文 DB 环境变量，再依次执行 `init-db`、`seed-demo`、`check-db` 和 `python app.py`。浏览器打开 http://127.0.0.1:5001/。上述所有演示账户密码均为 **`password123`**。
 
 顾客使用 `alice@example.com`；代理使用 `agent@example.com` 并填写代理 ID `1001`；员工在用户名栏填写 `admin@ce.example`。退出后选择相应账户类型切换登录。代理可为 `bob@example.com` 购票；`newagent@example.com` 尚未分配航空公司，购票会被拒绝。
+
+## Use the original full-mark Project 2 data
+
+Use a separate NEW database (e.g. waypoint_project2) to keep the rolling demo intact. After creating it with utf8mb4, configure DB_NAME and run:
+
+```sh
+flask --app app init-db
+flask --app app seed-project2
+flask --app app check-db
+flask --app app run --port 5003
+```
+
+Do not also run seed-demo. seed-project2 refuses a nonempty database and rolls back all inserts on failure. It imports the original 1 airline, 2 airports, 2 airplanes, 2 customers, 1 agent, 2 staff, 5 flights and 6 tickets. The original files are retained unchanged. The import command ignores the source USE directive and always targets your configured DB_NAME.
+
+| Role | Email / username | Password | Agent ID |
+|---|---|---|---|
+| Customer | alice.chen@example.com | AliceDemo123! | - |
+| Customer | brian.wang@example.com | BrianDemo123! | - |
+| Agent | agent@example.com | AgentDemo123! | 1001 |
+| Staff Admin + Operator | staff01 | StaffDemo123! | - |
+| Staff with no elevated permissions | staff02 | StaffDemo456! | - |
+
+These accounts retain the supplied SHA-256 hashes. Existing MD5 demo accounts and new Part 3 registrations remain compatible. The same agent email has different passwords in the two independent datasets.
+
+The original snapshot is dated September 29, 2026; all five flights have departed as of October 21, 2026. Their original timestamps/statuses are preserved. Use My flights > Past/All or staff date filters (September 27 to October 2, 2026); public status lookup works by airline + flight number. Empty upcoming search is expected. To try buying, use the rolling demo, or let staff01 create a future flight.
+
+Original tickets have no recorded purchase dates. Their extension rows contain NULL, displayed as Unknown, and are excluded from date-based spending, commission and sales reports. Original tickets still count toward capacity, manifests, completed journey history and status totals. New website purchases record their real UTC date. Neither original dates nor historical purchase dates are fabricated.
+
+For a deployment created before this revision, back up first and run the following once against its configured database to allow explicitly unknown imported dates:
+
+```sql
+ALTER TABLE ticket_purchase MODIFY purchase_date DATE NULL;
+```
+
+Do not run the original create/insert scripts on an existing live database: their USE targets project2_airline_final. Use the controlled empty-target importer above.

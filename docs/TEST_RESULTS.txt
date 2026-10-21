@@ -1,47 +1,42 @@
-Waypoint / Professor Project 1 v1 alignment
+Waypoint / full-mark Project 2 integration
 Verification date: 2026-10-21 (Asia/Shanghai)
 
-Sources: actual professor Project_1.pdf and part 1_solution_v1.pdf, both read/visually checked.
-Core schema: prior final v1 relational conversion; ten tables and 12 original foreign keys.
-Documented additions: ticket_id AUTO_INCREMENT allocation and date-only ticket_purchase for Part 3 reporting.
-No unsupported UNIQUE constraint on booking_agent_ID; actual FK/identity is email.
-A separate professor-authored Part 2 SQL solution was not retrieved or claimed as verified.
+Authoritative schema: supplied reference/project2_submission/01_create_tables-2.sql.
+All ten core CREATE TABLE statements match exactly except ticket_id AUTO_INCREMENT.
+Original PDF diagram visually checked; original 4 files retained byte-for-byte.
+Part 3 extension: ticket_purchase, with explicitly unknown imported dates allowed as NULL.
+The supplied work is the user's full-mark submission, not a claimed professor-authored Part 2 solution.
 
 MySQL 8.0.46 full suite:
-..................................                                       [100%]
-34 passed in 7.18s
+.....................................                                    [100%]
+37 passed in 7.73s
 
 MariaDB 10.4.28 full suite:
-..................................                                       [100%]
-34 passed in 6.41s
+.....................................                                    [100%]
+37 passed in 6.74s
 
-Regression scope:
-- All existing public/customer/agent/staff pages, permissions, queries and charts.
-- Agent login requires email, password and booking_agent_ID; incorrect or missing ID fails.
-- Two agent emails with the same descriptive ID cannot see or buy as each other.
-- Plain staff usernames work, with no permissions on registration.
-- Public airline/flight status lookup works without a date; date lookup retained.
-- Staff status counts are scoped to own airline and departure-date period.
-- Core schema text matches the earlier final v1 conversion except the documented allocator.
-- Actual MySQL metadata verifies 13 total FKs (12 core plus reporting date FK), no agent-ID UNIQUE index.
-- Last-seat concurrency and write-failure rollback still pass.
-- SQL injection/XSS and forged own-airline/permission requests still denied.
+New checks:
+- All four supplied Part 2 query results reproduced.
+- Original SHA-256 customer, agent and staff login; incorrect password rejected.
+- staff01 Admin permission succeeds; staff02 elevated access denied.
+- All six original date extension rows remain NULL; no historical dates invented.
+- Alice's three original tickets are visible and dates are rendered Unknown.
+- Purchase-date reports exclude unknown rows; completed journey history includes original tickets.
+- Original lowercase upcoming status permits a future purchase in isolated test data.
+- New ticket gets a non-colliding ID above existing originals and real UTC purchase date.
+- Nonempty import refusal preserves rows; forced write failure rolls back whole import.
+- Exact supplied CREATE TABLE text comparison against application schema.
 
-Live migration verification:
-airline: 2 rows match exactly after mapping.
-airport: 5 rows match exactly after mapping.
-airplane: 6 rows match exactly after mapping.
-customer: 6 rows match exactly after mapping.
-booking_agent: 3 rows match exactly after mapping.
-airline_staff: 6 rows match exactly after mapping.
-permission: 6 rows match exactly after mapping.
-assignments: 2 rows match exactly after mapping.
-flight: 24 rows match exactly after mapping.
-ownership_dates: 60 rows match exactly after mapping.
-Source retained, no date or amount invented; every ticket ID, owner, agent, date, flight and price preserved.
+Existing 34 regressions continue to pass, including all role pages, own-airline scope,
+fresh permission checks, duplicate agent-ID isolation, capacity/last-seat concurrency,
+transaction rollback, query/report calculations and injection/forged-request denial.
 
-The source database and a SQL backup were retained; live switchover used an independent v1 target and a fresh session secret.
-Browser: actual three-credential agent form and successful sign-in, with prior booking/commission totals preserved.
-MySQL check-db: no missing purchase-date records or overbooked flights.
+Live setup:
+- Existing waypoint_teacher_v1 retains 60 tickets. Only extension date nullability changed.
+- Independent waypoint_project2_submission contains original 5 flights / 6 tickets.
+- check-db passed on original-data target; original hashes, dates and statuses preserved.
+- Browser original Alice account signed in successfully; All reservations shows 3 tickets.
+- Original flights are historical on this date; no purchase dates inferred from flight times.
+- Local preview: rolling demo :5001; original Project 2 data :5003.
 
-The migration adapter was also rerun against a fresh isolated MySQL target with an explicitly read-only source transaction; all expected counts copied and check-db passed. A nonempty target was refused without altering records.
+The earlier legacy migration adapter and its read-only-source preservation checks remain available.

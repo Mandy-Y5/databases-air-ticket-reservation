@@ -299,7 +299,7 @@ ap.seats-(SELECT COUNT(*) FROM ticket t WHERE t.airline_name=f.airline_name AND 
 FROM flight f JOIN airport d ON d.name=f.departure_airport
 JOIN airport a ON a.name=f.arrival_airport
 JOIN airplane ap ON ap.airline_name=f.airline_name AND ap.id=f.airplane_id
-WHERE f.departure_time>%(now)s AND f.status IN ('Upcoming','Delayed')
+WHERE f.departure_time>%(now)s AND LOWER(f.status) IN ('upcoming','delayed')
 AND (%(source)s='' OR LOWER(d.name)=LOWER(%(source)s) OR LOWER(d.city)=LOWER(%(source)s))
 AND (%(destination)s='' OR LOWER(a.name)=LOWER(%(destination)s) OR LOWER(a.city)=LOWER(%(destination)s))
 AND (%(start)s IS NULL OR (f.departure_time>=%(start)s AND f.departure_time<%(end)s))
@@ -549,7 +549,7 @@ Completed-flight frequency in own airline during past year; UI retains first-pla
 ```sql
 SELECT c.email,c.name,COUNT(*) AS value FROM ticket_purchase p JOIN ticket t ON t.ticket_id=p.ticket_id
 JOIN flight f ON f.airline_name=t.airline_name AND f.flight_num=t.flight_num JOIN customer c ON c.email=t.customer_email
-WHERE t.airline_name=%(airline)s AND f.status='Arrived' AND f.arrival_time>=%(start)s AND f.arrival_time<%(end)s
+WHERE t.airline_name=%(airline)s AND LOWER(f.status) IN ('arrived','completed') AND f.arrival_time>=%(start)s AND f.arrival_time<%(end)s
 GROUP BY c.email,c.name ORDER BY value DESC,c.email;
 ```
 
@@ -560,7 +560,7 @@ Completed journeys for the selected customer, only on staff airline.
 ```sql
 SELECT f.flight_num,f.departure_airport,f.departure_time,f.arrival_airport,f.arrival_time,f.status,t.ticket_id
 FROM ticket_purchase p JOIN ticket t ON t.ticket_id=p.ticket_id JOIN flight f ON f.airline_name=t.airline_name AND f.flight_num=t.flight_num
-WHERE t.airline_name=%(airline)s AND t.customer_email=%(customer)s AND f.status='Arrived' AND f.arrival_time<=%(now)s
+WHERE t.airline_name=%(airline)s AND t.customer_email=%(customer)s AND LOWER(f.status) IN ('arrived','completed') AND f.arrival_time<=%(now)s
 ORDER BY f.departure_time DESC;
 ```
 
@@ -582,7 +582,7 @@ Top three completed passenger journey destination cities in last 3/12 months.
 ```sql
 SELECT a.city AS name,COUNT(*) AS value FROM ticket_purchase p JOIN ticket t ON t.ticket_id=p.ticket_id
 JOIN flight f ON f.airline_name=t.airline_name AND f.flight_num=t.flight_num JOIN airport a ON a.name=f.arrival_airport
-WHERE t.airline_name=%(airline)s AND f.status='Arrived' AND f.arrival_time>=%(start)s AND f.arrival_time<%(end)s
+WHERE t.airline_name=%(airline)s AND LOWER(f.status) IN ('arrived','completed') AND f.arrival_time>=%(start)s AND f.arrival_time<%(end)s
 GROUP BY a.city ORDER BY value DESC,a.city LIMIT 3;
 ```
 

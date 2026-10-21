@@ -98,7 +98,7 @@ def purchase_page():
                 # The very first read in this transaction locks the flight/airplane.
                 # A second request waits here, then counts the committed inventory.
                 locked=one(Q['lock_flight'],p)
-                if locked['departure_time']<=now() or locked['status'] not in ('Upcoming','Delayed'):
+                if locked['departure_time']<=now() or locked['status'].lower() not in ('upcoming','delayed'):
                     raise InputError('purchase','This flight has departed or is no longer available for purchase.')
                 if not one(Q['customer_user'],{'identity':customer}):raise InputError('customer','This customer must register before you can reserve a ticket.')
                 if g.user['role']=='agent' and not one(Q['agent_assignment'],dict(p,identity=g.user['identity'])):

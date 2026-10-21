@@ -292,3 +292,67 @@ def test_teacher_core_matches_final_v1_conversion(app):
     with app.app_context():
         assert one("SELECT COUNT(*) AS n FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='booking_agent' AND COLUMN_NAME='booking_agent_ID' AND NON_UNIQUE=0")['n']==0
         assert one("SELECT COUNT(*) AS n FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE()")['n']==13
+
+
+def test_supplied_project2_import_accounts_results_and_unknown_dates(client,app):
+    from conftest import RESET
+    from project2_import import import_project2
+    with app.app_context():
+        for sql in RESET.split(';'):
+            if sql.strip():execute(sql)
+        counts=import_project2()
+        assert counts['flight']==5 and counts['ticket']==6
+        assert [r['flight_num'] for r in execute("SELECT flight_num FROM flight WHERE status='upcoming' ORDER BY departure_time")]==['MU587','MU588']
+        assert [r['flight_num'] for r in execute("SELECT flight_num FROM flight WHERE status='delayed'")]==['MU590']
+        assert execute("SELECT c.name FROM customer c WHERE EXISTS(SELECT 1 FROM ticket t WHERE t.customer_email=c.email AND t.booking_agent_email IS NOT NULL)")==[{'name':'Brian Wang'}]
+        assert [r['id'] for r in execute("SELECT id FROM airplane WHERE airline_name='China Eastern' ORDER BY id")]==[1,2]
+        assert one('SELECT COUNT(*) AS n FROM ticket_purchase WHERE purchase_date IS NULL')['n']==6
+        with pytest.raises(ValueError):import_project2()
+        assert one('SELECT COUNT(*) AS n FROM ticket')['n']==6
+    for role,identity,password,home in [
+        ('customer','alice.chen@example.com','AliceDemo123!','/customer/home'),
+        ('agent','agent@example.com','AgentDemo123!','/agent/home'),
+        ('staff','staff01','StaffDemo123!','/staff/home')]:
+        assert login(client,role,identity,password).status_code==302
+        assert client.get(home).status_code==200
+    assert client.get('/staff/permissions').status_code==200
+    assert login(client,'staff','staff02','StaffDemo456!').status_code==302
+    assert client.get('/staff/permissions').status_code==403
+    assert login(client,'customer','alice.chen@example.com','wrong').status_code==401
+    assert login(client,'customer','alice.chen@example.com','AliceDemo123!').status_code==302
+    assert b'Unknown' in client.get('/customer/flights?view=all').data
+    with app.app_context():
+        assert execute(Q['sales'],{'role':'customer','identity':'alice.chen@example.com','airline':'','start':'2000-01-01','end':'2099-01-01'})==[]
+        assert len(execute(Q['customer_history'],{'airline':'China Eastern','customer':'alice.chen@example.com','now':now()}))==1
+        future=now()+timedelta(days=10)
+        execute('UPDATE flight SET departure_time=%(future)s,arrival_time=%(arrival)s WHERE flight_num=%(number)s',{'future':future,'arrival':future+timedelta(hours=15),'number':'MU587'})
+    assert b'MU587' in client.get('/').data
+    assert post(client,'/customer/purchase',{'airline':'China Eastern','number':'MU587'}).status_code==302
+    with app.app_context():
+        new_id=one('SELECT MAX(ticket_id) AS n FROM ticket')['n']
+        assert new_id>6
+        assert one('SELECT purchase_date FROM ticket_purchase WHERE ticket_id=%(id)s',{'id':new_id})['purchase_date']==today()
+
+
+def test_project2_import_rolls_back_failure(app,monkeypatch):
+    from conftest import RESET
+    import project2_import
+    with app.app_context():
+        for sql in RESET.split(';'):
+            if sql.strip():execute(sql)
+        original=project2_import.execute
+        def failing(sql,params=None):
+            if sql.startswith('INSERT INTO ticket_purchase'):raise RuntimeError('Simulated metadata failure')
+            return original(sql,params)
+        monkeypatch.setattr(project2_import,'execute',failing)
+        with pytest.raises(RuntimeError):project2_import.import_project2()
+        assert one('SELECT COUNT(*) AS n FROM airline')['n']==0
+        assert one('SELECT COUNT(*) AS n FROM ticket')['n']==0
+
+
+def test_core_matches_uploaded_full_mark_project2(app):
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]
+    sql=(root/'reference/project2_submission/01_create_tables-2.sql').read_text()
+    sql=sql[sql.index('CREATE TABLE airline'):].replace('ticket_id INT PRIMARY KEY','ticket_id INT AUTO_INCREMENT PRIMARY KEY')
+    assert sql in (root/'schema.sql').read_text()

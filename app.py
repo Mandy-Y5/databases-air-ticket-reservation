@@ -31,7 +31,7 @@ def create_app(config=None):
     app.jinja_env.filters['commission']=lambda value:Decimal(str(value))*Decimal('0.10')
     app.jinja_env.filters['usd']=lambda value:format(value or 0,',.2f')
     app.jinja_env.filters['duration']=lambda minutes:str(int(minutes)//60)+'h '+str(int(minutes)%60).zfill(2)+'m'
-    app.jinja_env.filters['status_class']=lambda status:status.lower().replace(' ','-')
+    app.jinja_env.filters['status_class']=lambda status:{'completed':'arrived'}.get(status.lower().replace(' ','-'),status.lower().replace(' ','-'))
 
     @app.context_processor
     def context():return {'errors':getattr(g,'errors',{})}

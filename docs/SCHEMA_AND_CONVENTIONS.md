@@ -2,13 +2,13 @@
 
 ## Professor Project 1 v1 baseline
 
-The authoritative references for this revision are the professor's written Project_1.pdf and actual part 1_solution_v1 ER diagram, both in reference/. The earlier final Part 2 conversion is retained as a derived reference, not a claimed professor-authored Part 2 SQL solution. The latest instruction to follow Project 1 supersedes the incompatible pasted schema from the preceding build. See TEACHER_ALIGNMENT.md for the exact comparison and migration.
+The current authoritative relational baseline is the user-supplied full-mark Project 2 submission in reference/project2_submission; its ten core CREATE TABLE statements match schema.sql except AUTO_INCREMENT. Supporting references are the professor's written Project_1.pdf and actual part 1_solution_v1 ER diagram, both in reference/. The earlier final Part 2 conversion is retained as a derived reference, not a claimed professor-authored Part 2 SQL solution. The latest instruction to follow Project 1 supersedes the incompatible pasted schema from the preceding build. See TEACHER_ALIGNMENT.md for the exact comparison and migration.
 
 The ten core tables are airline, airport, customer, booking_agent, airplane, airline_staff, staff_permission, agent_works_for, flight and ticket. Their CREATE TABLE definitions match reference/part2_v1_derived.sql except the documented ticket_id AUTO_INCREMENT allocator. Original primary keys and all 12 core foreign keys remain intact. Agent email is the key; the descriptive booking_agent_ID is not made globally unique. Plane and flight keys include airline_name. The owned-airplane composite foreign key prevents using another airline's aircraft.
 
 Ticket contains its customer email and nullable assisting agent email, representing v1's purchases and assist_by relationships. A direct ticket has no agent. Booking agent ID is obtained through an email join, never treated as an ambiguous identity or FK. Staff's single airline is in airline_staff, its multivalued permissions in staff_permission, and the many-to-many agent assignments in agent_works_for. Airports remain global entities with no invented airline association.
 
-The only reporting extension is ticket_purchase(ticket_id, purchase_date), one-to-one with ticket. A real purchase date is necessary for Part 3 monthly/30-day reports and is absent from the ER. It is explicitly documented as a small Part 3 addition, not a professor-drawn field. The core ticket PK's AUTO_INCREMENT is an allocation mechanism, not a change in key semantics. MD5 credentials remain supported per the course login requirement; core password columns retain the original conversion's VARCHAR(255) domain.
+The only reporting extension is ticket_purchase(ticket_id, purchase_date), one-to-one with ticket. A real purchase date is necessary for Part 3 monthly/30-day reports and is absent from the ER. It is explicitly documented as a small Part 3 addition, not a professor-drawn field. The core ticket PK's AUTO_INCREMENT is an allocation mechanism, not a change in key semantics. Original SHA-256 credentials and MD5 credentials remain supported per the course login requirement; core password columns retain the original conversion's VARCHAR(255) domain.
 
 ## Booking transaction and concurrency
 
@@ -19,7 +19,7 @@ The only reporting extension is ticket_purchase(ticket_id, purchase_date), one-t
 5. INSERT the date-only ticket_purchase record using the same ticket and actual UTC date.
 6. Commit both writes. Any validation or write error rolls back both; AUTO_INCREMENT gaps are normal.
 
-All reservation paths follow this order. Concurrent buyers of the last seat cannot both succeed. Operators update the same flight row and coordinate with held booking locks. Customer, agent, fare and staff airline cannot be forged through hidden fields. Raw SQL outside the application can bypass application constraints; check-db detects missing reporting dates and overbooked flights after controlled imports.
+All reservation paths follow this order. Concurrent buyers of the last seat cannot both succeed. Operators update the same flight row and coordinate with held booking locks. Customer, agent, fare and staff airline cannot be forged through hidden fields. Raw SQL outside the application can bypass application constraints; check-db detects missing extension rows and overbooked flights after controlled imports.
 
 ## Authentication and authorization
 
@@ -50,4 +50,6 @@ All prior Part 3 use cases remain, plus Project 1's agent-login, arbitrary-staff
 
 migrate_legacy.py copies the immediately preceding pasted-schema build into an initialized empty v1 target, using separate database-selected connections and parameterized INSERTs. The source is read-only; account data, flight data, ticket IDs, ownership/agent links and actual dates are preserved. Invalid or truncating source records abort the complete target transaction. It refuses a nonempty target and never creates/drops the source database. See TEACHER_ALIGNMENT.md for steps.
 
-Chart.js and fonts use the requested CDNs; tables remain usable offline. This is a local application against real MySQL, not a claim of a public production deployment. A separate professor Part 2 SQL solution is still unavailable and has not been claimed as verified.
+Chart.js and fonts use the requested CDNs; tables remain usable offline. This is a local application against real MySQL, not a claim of a public production deployment. The supplied full-mark student Part 2 schema, seed and query results are now verified; they are not represented as a professor-authored Part 2 solution.
+
+Imported Part 2 purchase dates remain NULL. Date-based reports exclude unknown dates; capacity, ticket lists and completed-journey reports include those tickets. Original status and historical flight timestamps remain unchanged. See README and TEACHER_ALIGNMENT.md for the independent dataset workflow.
