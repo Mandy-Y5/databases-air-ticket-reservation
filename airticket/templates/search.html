@@ -1,4 +1,0 @@
-{% extends 'base.html' %}{% from 'macros.html' import input,flight_cards with context %}
-{% block content %}<section class="hero"><div class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h1>Somewhere<br>worth going.</h1><p>Find your route. Reserve your seat. See what comes next.</p><div class="hero-orbit" aria-hidden="true"><span>✈</span></div></section>
-<section class="panel search-panel"><form class="filter-grid" method="get">{{ input('source','From · city or airport',value=request.args.get('source',''),required=false) }}{{ input('destination','To · city or airport',value=request.args.get('destination',''),required=false) }}{{ input('date','Departure date · UTC','date',date,false) }}<button>Search flights ↗</button></form></section>
-<div class="section-heading"><div><div class="eyebrow">EXPLORE THE SCHEDULE</div><h2>Upcoming departures</h2></div><span class="muted">{{ flights|length }} flights found</span></div>{{ flight_cards(flights) }}{% endblock %}

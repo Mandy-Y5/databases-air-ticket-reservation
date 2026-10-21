@@ -1,135 +1,155 @@
-# Databases Project — Air Ticket Reservation System
+# Waypoint · Databases Project
 
-**Course:** Databases (CSCI-SHU 213), NYU Shanghai  
-**Project:** Web-based Air Ticket Reservation System · Part 3
+**NYU Shanghai · Databases CSCI-SHU 213 · Project Part 3**  
+A complete Flask/Jinja2 air ticket reservation application backed by **real MySQL**, with customer, booking-agent and airline-staff workspaces.
 
-Runnable CSCI-SHU 213 Project Part 3 application: Flask, server-rendered HTML/CSS/JavaScript, MySQL/MariaDB, plus a SQLite quick-demo mode. English interface; Chinese startup guide below.
+Waypoint includes all 27 use cases in the supplied build brief: public search/status, all three registrations and logins, atomic ticket purchases, spending/commission reports, customer/agent rankings, airline operations, permission grants and agent assignments. The interface uses IBM Plex Sans/Mono, custom CSS, inline SVG icons and Chart.js.
 
-## Schema provenance - please read
+## Current schema contract
 
-The professor's **Part 1 v1 ER diagram** was retrieved and visually inspected. The prior chat's final Part 2 relational conversion was also retrieved. A separate professor-authored **Part 2 SQL solution was not available**. This implementation uses the v1-derived conversion as its current baseline; it must not be represented as verified against the unavailable professor Part 2 solution. Future adaptation is isolated in `sql/`, `airticket/queries.py`, `airticket/auth.py`, and the fixture/import layer. See `docs/SCHEMA.md`.
+This revision implements the **exact 11-table schema supplied in the latest request**: `airline`, `airport`, `airplane`, `flight`, `ticket`, `customer`, `booking_agent`, `booking_agent_work_for`, `airline_staff`, `permission`, `purchases`. It replaces the earlier v1-derived application schema; it is not a claim that a distinct professor-authored Part 2 SQL solution was retrieved. The older implementation remains in Git history.
 
-## Quick start (Python 3.10 or later)
+No sale, session, permission-extension or inventory-lock table is added. Commission is 10% of the flight price. Agent IDs are unique, ticket IDs use AUTO_INCREMENT, and purchases retain the specified DATE field. See `docs/SCHEMA_AND_CONVENTIONS.md` for the consequences of these choices.
 
-macOS/Linux, from the extracted folder:
+## 1. Install dependencies
 
-```sh
-bash start.sh
-```
-
-Windows: run `start.bat` from Command Prompt. Python and an internet connection for the initial package installation are required. Open **http://127.0.0.1:5001**. Initial launch creates fictional demo data. Existing data is never dropped or reseeded by the launcher. Stop the server with Ctrl+C.
-
-Manual alternative:
+Python 3.10+ and a running MySQL 8.0+ server are required. MariaDB 10.4+ also works and was tested.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m flask --app run init-db
-python -m flask --app run seed-demo
-python run.py
 ```
 
-On Windows, activate with `.venv\Scripts\activate`. Run initialization only once in an empty dedicated database. If the default SQLite file already exists, skip `init-db` and `seed-demo`.
+Windows: `py -3 -m venv .venv`, then `.venv\Scripts\activate`. PyMySQL's RSA extra supports MySQL 8 password authentication. No SQLite fallback is used in this revision.
+
+## 2. Create a new database
+
+Connect with a MySQL administrator account. Use a **new** database rather than overwriting the earlier project database:
+
+```sql
+CREATE DATABASE waypoint CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'waypoint'@'localhost' IDENTIFIED BY 'choose-your-local-password';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES ON waypoint.* TO 'waypoint'@'localhost';
+```
+
+For a remote application host, use an appropriately restricted host for that account. Database creation is an administrator operation; the application does not create or drop databases.
+
+## 3. Configure credentials
+
+`config.py` reads environment variables. `.env.example` is a reference, not an auto-loaded configuration file. Export variables in the same terminal where you start the app:
+
+```sh
+export DB_HOST=127.0.0.1
+export DB_PORT=3306
+export DB_NAME=waypoint
+export DB_USER=waypoint
+export DB_PASSWORD='choose-your-local-password'
+# Optional local socket, if using one instead of TCP:
+# export DB_SOCKET=/actual/path/to/mysql.sock
+```
+
+Windows Command Prompt: `set DB_NAME=waypoint` (and similarly for the other variables). PowerShell: `$env:DB_NAME='waypoint'`. Never commit real database passwords.
+
+## 4. Initialize and launch
+
+Run initialization and seeding **once** in the empty database:
+
+```sh
+python -m flask --app app init-db
+python -m flask --app app seed-demo
+python -m flask --app app check-db
+python app.py
+```
+
+Open **http://127.0.0.1:5001/**. Later launches can use `bash start.sh` or Windows `start.bat` after the database variables are exported. The launchers never drop tables, reinitialize or reseed existing data. Use Ctrl+C to stop the local web server.
+
+Alternatively, use your MySQL client to import `schema.sql` then `seed.sql` into the selected database. Use either the CLI initializers or direct SQL import, not both. `schema.sql` deliberately contains no DROP commands.
+
+For a production WSGI process on macOS/Linux:
+
+```sh
+export SECRET_KEY='a-long-random-secret-kept-out-of-source-control'
+export COOKIE_SECURE=1
+.venv/bin/gunicorn 'app:create_app()' --bind 127.0.0.1:5001 --workers 2
+```
+
+Terminate HTTPS at your reverse proxy and keep MySQL private. Use `COOKIE_SECURE=1` only with HTTPS; localhost HTTP demonstrations use the default. Without an explicit secret, a random secret is generated once in the local `instance/` folder. `INSTANCE_PATH` can relocate that state, and `PORT` can change the development-server port.
 
 ## Demo accounts
 
-All seeded passwords: **DemoPass123!**. All details are fictional.
+**All seeded passwords are `password123`, stored as MD5 as explicitly required.** Login asks for account type, email and password; agents do not need to enter their ID at login.
 
-| Role | Email / username | Agent ID | Permissions / airline |
-|---|---|---|---|
-| Customer | alice@example.com | - | Own tickets/spending |
-| Customer | bob@example.com | - | Own tickets/spending |
-| Booking agent | agent@example.com | 1001 | China Eastern |
-| Booking agent | unassigned@example.com | 1002 | No airline; cannot book |
-| Booking agent | other-agent@example.com | 1003 | Demo Air |
-| Airline staff | admin | - | Admin + Operator, China Eastern |
-| Airline staff | operator | - | Operator only, China Eastern |
-| Airline staff | staff | - | No permissions, China Eastern |
-| Airline staff | otheradmin | - | Admin + Operator, Demo Air |
+| Account type | Email / username | Details |
+|---|---|---|
+| Customer | alice@example.com | Rich travel history and spending charts |
+| Customer | bob@example.com | Also available as an agent booking target |
+| Customer | clara@example.com | Registered traveler |
+| Customer | dan@example.com | Registered traveler |
+| Customer | ethan@example.com | Registered traveler |
+| Customer | fatima@example.com | Registered traveler |
+| Booking agent | agent@example.com | ID 1001, assigned to China Eastern |
+| Booking agent | global@example.com | ID 1002, assigned to Waypoint Air |
+| Booking agent | newagent@example.com | ID 1003, unassigned; cannot purchase |
+| Airline staff | admin@ce.example | China Eastern, Admin + Operator |
+| Airline staff | operator@ce.example | China Eastern, Operator only |
+| Airline staff | staff@ce.example | China Eastern, no permissions |
+| Airline staff | admin@wa.example | Waypoint Air, Admin + Operator |
+| Airline staff | operator@wa.example | Waypoint Air, Operator only |
+| Airline staff | staff@wa.example | Waypoint Air, no permissions |
 
-Choose the correct role on the sign-in form. Staff use a username; customers and agents use email. Agents must also enter their ID.
+Agent purchase target example: `bob@example.com`. Staff usernames are email addresses. New staff receive no permissions; new agents have no airline assignments. Admin does not imply Operator: the seeded Admin accounts are explicitly granted both.
 
-Seed dates move with the initialization date: 12 months of completed flights, recent purchases, and five future flights per airline. MU105 has one remaining seat for a sold-out demonstration. Flight numbers are unique **within an airline**, as in the v1-derived key.
+## Fixture data
 
-## MySQL / MariaDB (course database mode)
+`seed.sql` inserts **2 airlines, 5 airports, 6 airplanes, 24 flights, 6 customers, 3 agents, 6 staff and 60 purchases**. Dates move relative to `UTC_DATE()`/`UTC_TIMESTAMP()` when the file is imported. It includes 12 months of historical activity, upcoming/delayed flights, current flights and a cancelled historical flight. Both MU103 and WP103 have capacity 2 with 1 ticket already sold, for a last-seat demonstration.
 
-1. Start a MySQL 8+ or MariaDB 10.4+ server. XAMPP MariaDB works.
-2. With your database administrator account, create a **new** database and a dedicated account. Do not drop your existing Part 2 tables.
+All fixture identities and passport data are fictional. A reservation records a classroom ticket and does not collect payment.
+
+## Feature guide
+
+- **Public:** search by airport/city and departure date; check status by flight number plus arrival/departure day.
+- **Customer:** overview, upcoming/past/all tickets, route/date filters, purchase, past-year/custom spending and six-month bar chart.
+- **Agent:** overview, own bookings, purchase for existing customers only on assigned airlines, 30-day/custom commission and top-five customer charts.
+- **Staff:** own-airline schedule, past/current/future filters, manifests, frequent travelers/history, ticket reports, agent rankings, revenue pies and top destinations.
+- **Admin:** create flights, add aircraft and airports, grant same-airline permissions, assign registered agents.
+- **Operator:** change only own-airline flight statuses.
+- **Every mutation:** POST + CSRF; all request values use bound SQL parameters. Every protected request reloads the user and live staff permissions. Bookings lock the flight and write ticket + purchase in one transaction.
+
+Chart.js is loaded from a pinned jsDelivr CDN. Google Fonts supplies IBM Plex Sans and Mono. If those services are unavailable, readable font fallbacks and complete data tables remain; no report values depend on the chart loading.
+
+## Submission documentation
+
+- `FILES.md`: every delivered file and its purpose.
+- `USE_CASES.md`: all 27 use cases mapped to routes, authorization and exact SQL catalog entries.
+- `MANUAL_TESTS.md`: each use case plus permission-denial and boundary checks.
+- `docs/SCHEMA_AND_CONVENTIONS.md`: schema provenance, transactions, dates, commissions and limitations.
+- `docs/CONTRIBUTIONS.md`: individual implementation and AI-assistance statement.
+- `docs/TEST_RESULTS.txt`: executed MySQL/MariaDB validation results.
+
+## Automated tests
+
+Create a **dedicated** test database with an administrator account:
 
 ```sql
-CREATE DATABASE airticket_part3 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'airticket'@'localhost' IDENTIFIED BY 'choose-a-local-password';
-GRANT ALL PRIVILEGES ON airticket_part3.* TO 'airticket'@'localhost';
+CREATE DATABASE waypoint_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON waypoint_test.* TO 'waypoint'@'localhost';
 ```
 
-3. Set environment variables in the terminal where you will run Flask. The application reads environment variables; it does **not** auto-load `.env` files.
+With your normal DB credentials exported:
 
 ```sh
-export DB_ENGINE=mysql
-export DB_HOST=127.0.0.1
-export DB_PORT=3306
-export DB_NAME=airticket_part3
-export DB_USER=airticket
-export DB_PASSWORD='choose-a-local-password'
-# Optional XAMPP local socket; use the actual socket on your computer:
-# export DB_SOCKET=/Applications/XAMPP/xamppfiles/var/mysql/mysql.sock
-python -m flask --app run init-db
-python -m flask --app run seed-demo
-python -m flask --app run check-db
-python run.py
+TEST_DB_NAME=waypoint_test python -m pytest tests -q
 ```
 
-Use `set NAME=value` in Windows Command Prompt or `$env:NAME='value'` in PowerShell. After activation, `python` refers to your virtual environment. The schema is also available directly in `sql/schema_mysql.sql`; use **either** SQL import **or** `init-db`, not both. SQLite SQL is in `sql/schema_sqlite.sql`.
+On Windows set `TEST_DB_NAME` before running pytest. The suite refuses test database names without the `waypoint_test` prefix. It resets only that dedicated test schema using `tests/reset_schema.sql`, and reloads the 60-purchase fixture for every test. Never give a real application database a `waypoint_test` name.
 
-The application never creates a MySQL database or drops tables. Initializers refuse existing table names. Test fixtures create and remove only random `air213_test_*` databases.
+Tests cover all role pages, CRUD and permission boundaries, duplicate registration, injection/XSS, all report SQL, known sales/commission totals, atomic rollback and concurrent last-seat booking. The code was exercised against real MySQL 8.0.46 and MariaDB 10.4.28, not a database mock.
 
-## Features
+## 中文快速说明
 
-- Public source/destination city-or-airport search, departure date search, and flight status by number plus arrival/departure day.
-- Customer: registration, sign-in, upcoming/past/all purchased flights, purchase, yearly/custom spending, monthly chart.
-- Agent: separate sign-in including ID, purchases for registered customers only on assigned airlines, own tickets, commission total/average/count, top customers by sales and commission.
-- Staff: own-airline 30-day schedule and date/route filters, passenger manifests, customer history, sales reports, agent rankings, most frequent customers, destination rankings, direct/indirect revenue pie charts.
-- Admin: create flights, add airplanes/airports, grant Admin/Operator within own airline, assign registered agents.
-- Operator: update status within own airline. Admin does not implicitly confer Operator; the demo admin has both.
-- Server-side role/permission checks, database-backed revocable sessions, CSRF protection, parameter binding, escaped output, atomic inventory and sale writes.
+这是 **Waypoint 数据库课程项目**，对应 NYU Shanghai CSCI-SHU 213 Part 3。新版严格使用本次提供的 11 张表，依赖实际 MySQL，不再使用 SQLite 演示模式。
 
-A ticket purchase is a simulated reservation, not a payment transaction. No money is collected. All prices are USD and flight/report times are UTC.
+安装依赖后，先创建独立数据库，设置上文 DB 环境变量，再依次执行 `init-db`、`seed-demo`、`check-db` 和 `python app.py`。浏览器打开 http://127.0.0.1:5001/。上述所有演示账户密码均为 **`password123`**。
 
-## Submission documents
-
-- `docs/FILE_LIST.md`: every application file and its purpose.
-- `docs/USE_CASES_AND_QUERIES.md`: every required use case, query, parameter source, authorization, and report semantics.
-- `docs/SCHEMA.md`: provenance, original keys, Part 3 additions, future professor-schema adaptation, import instructions.
-- `docs/TESTING_AND_DEMO.md`: executed checks and a professor-demo walkthrough.
-- `docs/CONTRIBUTIONS.md`: individual-work/AI-assistance statement; no invented teammate contributions.
-- `docs/PROJECT_REPORT.pdf`: readable combined documentation.
-
-## Tests
-
-```sh
-python -m pytest tests -q
-```
-
-Optional full MySQL/MariaDB suite against **isolated random test databases** (the test user needs CREATE/DROP DATABASE):
-
-```sh
-TEST_DB_ENGINE=mysql DB_ENGINE=mysql DB_USER=root DB_SOCKET=/actual/local/mysql.sock python -m pytest tests -q
-```
-
-Normal application accounts do not need CREATE/DROP DATABASE. For TCP tests, set DB_HOST/DB_PORT/DB_PASSWORD instead of DB_SOCKET. Use a disposable/local test service.
-
-## 中文启动说明
-
-1. 解压完整文件夹，不要只复制 `run.py`。
-2. 安装 Python 3.10 或更高版本。
-3. macOS 在文件夹内运行 `bash start.sh`；Windows 运行 `start.bat`。
-4. 浏览器打开 http://127.0.0.1:5001，使用上面的演示账号。所有演示密码都是 `DemoPass123!`。
-5. 默认 SQLite 便于立即演示；数据库课程演示建议按上文切换 MySQL/MariaDB，两个模式使用相同业务代码。
-6. 老师的 Part 1 v1 原图已经核对；独立的 Part 2 标准 SQL 尚未取得。收到后需做字段映射、测试数据迁移和回归测试，再确定最终提交版本。
-
-## Practical limits
-
-This is a local classroom application, not an airline payment service. No cancellation/refund, payment gateway, seat assignment, connecting itinerary, or multi-currency feature was required. Registration stores the required customer profile but does not integrate external identity verification. Airports are global v1 entities; a small association table records which airline an Admin adds an airport for. Aircraft scheduling conflicts and per-seat maps are outside this assignment. A global purchase mutex favors correctness and understandable coursework code over high-volume throughput. Raw SQL writes outside the application can bypass application business rules; use the app for bookings and run `check-db` after controlled imports.
-
-For remote hosting, configure a production WSGI server and HTTPS, set `COOKIE_SECURE=1` and a stable `SECRET_KEY`; do not publish the seeded credentials or use Flask's development server as a production host. No remote site has been deployed in this task.
+顾客使用 `alice@example.com`；代理使用 `agent@example.com`；员工使用 `admin@ce.example`。退出后选择相应账户类型切换登录。代理可为 `bob@example.com` 购票；`newagent@example.com` 尚未分配航空公司，购票会被拒绝。

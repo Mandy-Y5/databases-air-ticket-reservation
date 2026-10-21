@@ -1,0 +1,2 @@
+{% from 'partials/icons.html' import icon %}
+<div class="toast-stack" aria-live="polite">{% for category,message in get_flashed_messages(with_categories=true) %}<div class="toast {{ category }}" role="status">{{ icon('check' if category=='success' else 'info') }}<span>{{ message }}</span><button type="button" class="icon-button" data-dismiss aria-label="Dismiss notification">{{ icon('close',16) }}</button></div>{% endfor %}</div>

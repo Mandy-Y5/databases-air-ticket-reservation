@@ -1,0 +1,126 @@
+"""Shared validation, date windows, reservations and report aggregation."""
+from datetime import datetime,timedelta,timezone
+from decimal import Decimal,InvalidOperation,ROUND_HALF_UP
+from collections import defaultdict
+import re
+from dateutil.relativedelta import relativedelta
+from flask import abort,flash,g,redirect,render_template,request,url_for
+from db import execute,one,transaction
+from queries import Q
+
+STATUSES=('Upcoming','In progress','Delayed','Arrived','Cancelled')
+class InputError(ValueError):
+    def __init__(self,field,message):self.field=field;super().__init__(message)
+
+
+def now():return datetime.now(timezone.utc).replace(tzinfo=None,microsecond=0)
+def today():return now().date()
+def field(name,label=None,maxlen=254,required=True):
+    v=request.form.get(name,'').strip()
+    if required and not v:raise InputError(name,(label or name.replace('_',' ').capitalize())+' is required.')
+    if len(v)>maxlen:raise InputError(name,'Use no more than '+str(maxlen)+' characters.')
+    return v
+
+def email(name='email'):
+    v=field(name).lower()
+    if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',v):raise InputError(name,'Enter a valid email address.')
+    return v
+
+def integer(name,maximum=2147483647):
+    try:v=int(field(name))
+    except ValueError:raise InputError(name,'Enter a positive whole number.')
+    if not 0<v<=maximum:raise InputError(name,'Enter a whole number between 1 and '+str(maximum)+'.')
+    return v
+
+def date_value(name,future=False):
+    try:d=datetime.strptime(field(name),'%Y-%m-%d').date()
+    except ValueError:raise InputError(name,'Choose a valid date.')
+    if future and d<=today():raise InputError(name,'Choose a future date.')
+    if not future and d>=today():raise InputError(name,'Choose a date in the past.')
+    return d
+
+def date_time(name):
+    try:return datetime.strptime(field(name),'%Y-%m-%dT%H:%M')
+    except ValueError:raise InputError(name,'Choose a valid date and time (UTC).')
+
+def price_value():
+    try:v=Decimal(field('price'))
+    except InvalidOperation:raise InputError('price','Enter a valid price.')
+    if not v.is_finite() or v<0 or v>Decimal('99999999.99') or v!=v.quantize(Decimal('.01')):raise InputError('price','Use a nonnegative price with at most two decimals.')
+    return v
+
+def date_range(default_start,default_end):
+    s=request.args.get('start','');e=request.args.get('end','');month=request.args.get('month','')
+    if month and not s and not e:
+        try:start=datetime.strptime(month,'%Y-%m').date()
+        except ValueError:raise InputError('month','Choose a valid month.')
+        return start,start+relativedelta(months=1),True
+    if bool(s)!=bool(e):raise InputError('start','Choose both a start date and an end date.')
+    if not s:return default_start,default_end,False
+    try:start=datetime.strptime(s,'%Y-%m-%d').date();end=datetime.strptime(e,'%Y-%m-%d').date()+timedelta(days=1)
+    except ValueError:raise InputError('start','Choose valid dates.')
+    if end<=start or (end-start).days>3660:raise InputError('end','Use an ordered date range of no more than ten years.')
+    return start,end,True
+
+def source_filters():return {k:request.args.get(k,'').strip() for k in ('source','destination')}
+def scope():
+    return {'identity':g.user['identity'],'role':g.user['role'],'agent_id':g.user.get('booking_agent_id'),
+            'airline':g.user.get('airline_name',''),'now':now()}
+
+def report_params(start,end):return dict(scope(),start=start,end=end)
+def sales(start,end):return execute(Q['sales'],report_params(start,end))
+def total(rows,key):return sum((Decimal(str(r[key])) for r in rows),Decimal(0))
+def buckets(rows,start,end,metric):
+    data=defaultdict(Decimal)
+    for r in rows:data[r['purchase_date'].strftime('%Y-%m')]+=1 if metric=='count' else Decimal(str(r[metric]))
+    result=[];cursor=start.replace(day=1)
+    while cursor<end:
+        label=cursor.strftime('%Y-%m');result.append({'name':label,'value':float(data[label])});cursor+=relativedelta(months=1)
+    return result
+
+def normalize(rows):return [{'name':r.get('name') or r.get('email'),'value':float(r['value']),'email':r.get('email','')} for r in rows]
+
+def ticket_list():
+    view=request.args.get('view','upcoming')
+    if view not in ('upcoming','past','all'):raise InputError('view','Choose Upcoming, Past or All.')
+    start,end,_=date_range(None,None)
+    rows=execute(Q['tickets'],dict(scope(),**source_filters(),view=view,start=start,end=end))
+    return render_template('my_flights.html',title='My flights',subtitle='Every reservation, one clear view.',rows=rows,view=view)
+
+def purchase_page():
+    airline=request.values.get('airline','');number=request.values.get('number','');p={'airline':airline,'number':number}
+    flight=one(Q['flight'],p)
+    if not flight:abort(404,'We could not find this flight. Please choose a flight from search results.')
+    if request.method=='POST':
+        try:
+            customer=g.user['identity'] if g.user['role']=='customer' else email('customer')
+            with transaction():
+                # The very first read in this transaction locks the flight/airplane.
+                # A second request waits here, then counts the committed inventory.
+                locked=one(Q['lock_flight'],p)
+                if locked['departure_time']<=now() or locked['status'] not in ('Upcoming','Delayed'):
+                    raise InputError('purchase','This flight has departed or is no longer available for purchase.')
+                if not one(Q['customer_user'],{'identity':customer}):raise InputError('customer','This customer must register before you can reserve a ticket.')
+                if g.user['role']=='agent' and not one(Q['agent_assignment'],dict(p,identity=g.user['identity'])):
+                    abort(403,'Your agent account has not been assigned to this airline. Ask an airline Admin for access.')
+                if one(Q['count_sold'],p)['sold']>=locked['seats']:raise InputError('purchase','This flight is sold out. Please choose another departure.')
+                ticket_id=execute(Q['insert_ticket'],p)['lastrowid']
+                execute(Q['insert_purchase'],dict(p,ticket_id=ticket_id,customer=customer,
+                    agent_id=g.user.get('booking_agent_id') if g.user['role']=='agent' else None,purchase_date=today()))
+            flash('Reservation confirmed. Ticket #'+str(ticket_id)+' is ready in My flights.','success')
+            return redirect(url_for(g.user['role']+'.flights'))
+        except InputError as error:g.errors[error.field]=str(error)
+    return render_template('purchase.html',title='Confirm your flight',subtitle='A little closer to your next destination.',flight=flight),400 if g.errors else 200
+
+def dashboard_data():
+    start=today()-relativedelta(years=1);end=today()+timedelta(days=1)
+    recent_sales=sales(start,end)
+    if g.user['role']=='staff':
+        upcoming=execute(Q['staff_flights'],dict(scope(),source='',destination='',view='upcoming',start=today(),end=today()+timedelta(days=30)))
+        return dict(upcoming=upcoming,metrics=[('Upcoming flights',len(upcoming),'Next 30 days'),('Tickets sold',len(recent_sales),'Last 12 months'),('Gross revenue',total(recent_sales,'price'),'USD · last 12 months')])
+    tickets=execute(Q['tickets'],dict(scope(),source='',destination='',start=None,end=None,view='upcoming'))
+    if g.user['role']=='agent':
+        rows=sales(today()-timedelta(days=29),end)
+        metrics=[('Upcoming bookings',len(tickets),'Flights ahead'),('Commission',total(rows,'commission'),'USD · last 30 days'),('Tickets sold',len(rows),'Last 30 days')]
+    else:metrics=[('Upcoming flights',len(tickets),'Your next journeys'),('Total spending',total(recent_sales,'price'),'USD · last 12 months'),('Tickets purchased',len(recent_sales),'Last 12 months')]
+    return dict(upcoming=tickets,metrics=metrics)

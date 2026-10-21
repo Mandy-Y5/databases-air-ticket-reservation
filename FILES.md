@@ -1,0 +1,87 @@
+# Waypoint application file inventory
+
+Every delivered file and its responsibility is listed below. Page-specific templates specialize common layouts to avoid duplicating forms and report markup; none are unfinished placeholders.
+
+| File | Purpose |
+|---|---|
+| `.env.example` | Non-secret environment variable examples; not automatically loaded. |
+| `.gitignore` | Keeps runtime databases/state, virtual environments, secrets, logs and caches out of Git. |
+| `FILES.md` | This file-by-file submission inventory. |
+| `MANIFEST.sha256` | Checksums for the delivered source and documents; excludes the manifest itself. |
+| `MANUAL_TESTS.md` | Each use-case checklist, permission-denial matrix, transaction and display checks. |
+| `README.md` | Course/project identification, setup, credentials, test accounts, features and Chinese quick start. |
+| `USE_CASES.md` | Separate hand-in document: all 27 use cases, routes, guards and exact executed SQL. |
+| `app.py` | Flask factory, blueprint registration, response security headers, errors and template filters. |
+| `auth.py` | MD5 hash verification helper, CSRF, user/session reload and role/permission decorators. |
+| `blueprints/__init__.py` | Blueprint package. |
+| `blueprints/agent.py` | Agent overview, assisted tickets, authorized customer purchase, commissions and rankings. |
+| `blueprints/auth_routes.py` | Three-role registration and login, signed sessions, logout and goodbye. |
+| `blueprints/customer.py` | Customer overview, purchased flights, ticket purchase and spending reports. |
+| `blueprints/public.py` | Anonymous flight search and status lookup. |
+| `blueprints/staff.py` | Own-airline schedule/manifests, Admin/Operator management, all staff reports and access grants. |
+| `cli.py` | Non-destructive empty-schema initialization, seed import and reservation consistency checks. |
+| `config.py` | Environment-backed MySQL credentials, signed-cookie/session settings and request limits. |
+| `db.py` | Per-request PyMySQL connection, cursor.execute(sql, params), row helpers and transactions. |
+| `docs/CONTRIBUTIONS.md` | Truthful individual/AI-assistance statement without invented teammate work. |
+| `docs/SCHEMA_AND_CONVENTIONS.md` | Exact schema provenance, concurrency, authorization, dates, commissions and practical boundaries. |
+| `docs/TEST_RESULTS.txt` | Final executed MySQL and MariaDB regression logs and browser-check scope. |
+| `docs/images/agent-mobile.png` | Actual in-app browser capture of the agent page at a narrow viewport. |
+| `docs/images/customer-mobile.png` | Actual in-app browser capture of the customer page at a narrow viewport. |
+| `docs/images/home-mobile.png` | Actual in-app browser capture of the home page at a narrow viewport. |
+| `docs/images/revenue-mobile.png` | Actual in-app browser capture of the revenue page at a narrow viewport. |
+| `docs/images/spending-mobile.png` | Actual in-app browser capture of the spending page at a narrow viewport. |
+| `docs/images/staff-mobile.png` | Actual in-app browser capture of the staff page at a narrow viewport. |
+| `queries.py` | Static executable parameterized SQL catalog for every user-facing component. |
+| `requirements.txt` | Flask, PyMySQL with MySQL 8 authentication support, dateutil, Gunicorn and pytest. |
+| `schema.sql` | Complete exact 11-table MySQL schema, foreign keys, CHECKs and indexes. No data deletion. |
+| `seed.sql` | Portable rolling-date fixture: 2 airlines, 5 airports, 6 airplanes, 24 flights, 6 customers, 3 agents, 6 staff and 60 purchases. |
+| `services.py` | Validation, UTC date windows, shared role dashboards, ticket lists, atomic purchases and Decimal report shaping. |
+| `start.bat` | Windows equivalent launcher with dependency setup and database check. |
+| `start.sh` | macOS/Linux launcher; verifies an already configured MySQL schema and starts the local app. |
+| `static/css/app.css` | Single hand-written responsive design system with requested CSS variables, fonts, colors and layouts. |
+| `static/js/app.js` | Dismissible toasts, mobile navigation and back-button enhancement. |
+| `static/js/charts.js` | Chart.js bar/doughnut renderer; pinned CDN, mono labels, amber latest bar, accessible-table fallback. |
+| `templates/agent_access.html` | Admin registered-agent assignment form and current own-airline assignments. |
+| `templates/agent_rankings.html` | Staff booking-agent performance page specialization of analytics. |
+| `templates/airplanes.html` | Admin airplane form and complete own-airline fleet confirmation. |
+| `templates/airports.html` | Admin airport form and shared airport directory. |
+| `templates/analytics.html` | Shared report date/month filter, KPI tiles, charts, tables and commission details. |
+| `templates/auth.html` | Shared split-screen authentication design, role selector and complete form fields. |
+| `templates/base.html` | HTML head, fonts/CDN, public header/footer or authenticated sidebar shell, shared flash messages. |
+| `templates/commission.html` | Agent commission page specialization of analytics. |
+| `templates/create_flight.html` | Admin flight form with own fleet, global airports, UTC timestamps, price and initial status. |
+| `templates/error.html` | Friendly validation, 403 and not-found feedback in the correct public/dashboard shell. |
+| `templates/goodbye.html` | Signed-out confirmation with home and sign-in links. |
+| `templates/home.html` | Role-aware overview with KPIs, promotional banner and upcoming reservations/schedule. |
+| `templates/layout_dashboard.html` | Authenticated title/subtitle/action area and page-content layout. |
+| `templates/login.html` | Sign-in page specialization of the shared authentication layout. |
+| `templates/my_flights.html` | Customer/agent Upcoming/Past/All tabs, route/date filters and ticket table. |
+| `templates/partials/data.html` | Reusable KPIs, accessible tables, charts and helpful empty states. |
+| `templates/partials/flash.html` | Accessible live-region dismissible success/error toasts. |
+| `templates/partials/flight_card.html` | Departure-board flight card: times, route/duration, status, price and select action. |
+| `templates/partials/forms.html` | CSRF, semantic labeled inputs, inline errors and route/date filter macros. |
+| `templates/partials/icons.html` | Inline SVG stroke icon definitions and reusable icon macro. |
+| `templates/partials/sidebar.html` | Role-aware grouped navigation, active states, user/permission badges and logout. |
+| `templates/partials/status_chip.html` | Five requested status chip variants. |
+| `templates/passengers.html` | Staff passenger manifest and selected flight summary. |
+| `templates/permissions.html` | Admin same-airline staff selector, Admin/Operator checkboxes and current grant table. |
+| `templates/purchase.html` | Flight review, passenger details, registered customer input for agents and reservation confirmation. |
+| `templates/register.html` | Registration page specialization of the shared authentication layout. |
+| `templates/reports.html` | Staff sales report page specialization of analytics. |
+| `templates/revenue.html` | Staff gross direct/agent revenue comparison page specialization of analytics. |
+| `templates/search.html` | Public hero, search/status tabs, date/route forms and reusable result cards. |
+| `templates/spending.html` | Customer spending page specialization of analytics. |
+| `templates/staff_customers.html` | Most frequent arrived travelers and own-airline customer history lookup. |
+| `templates/staff_flights.html` | Own-airline schedule, current/past/future tabs, passenger links and Operator-only status forms. |
+| `templates/status.html` | Status page specialization of the shared search/result layout. |
+| `templates/top_customers.html` | Agent customer ranking page specialization of analytics. |
+| `templates/top_destinations.html` | Staff destination ranking page specialization of analytics. |
+| `tests/conftest.py` | Real-MySQL fixtures guarded by a dedicated waypoint_test database-name prefix; seed reset and CSRF/login helpers. |
+| `tests/reset_schema.sql` | DROP/reset statements exclusively for the explicitly guarded disposable test database. |
+| `tests/test_waypoint.py` | Thirty cases covering schema, auth, every role page, authorization, SQL reports, concurrency and rollback. |
+
+## Generated local state (not delivered)
+
+`instance/session-secret` is the automatically generated local session signing secret if SECRET_KEY is not set. MySQL data directories, live credentials, .env files, virtual environments, pytest caches and Python bytecode are excluded. Application data lives in the externally configured MySQL database, not in the source folder.
+
+No professor Part 2 SQL retrieval is implied by these filenames; this revision implements the exact latest user-supplied schema. All three role backends use the same static query catalog and transaction helper.

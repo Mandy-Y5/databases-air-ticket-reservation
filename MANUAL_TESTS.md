@@ -1,0 +1,56 @@
+# Manual test checklist
+
+Import schema.sql then seed.sql into a new database and start the app. All demo passwords are **password123**. Use a fresh seed if you need the exact original 60 purchases and last-seat states. Every action listed is implemented server-side; controls being hidden is not the authorization mechanism.
+
+| # | Use case | Procedure and expected result |
+|---|---|---|
+| 1 | Public flight search | Search Shanghai -> JFK; only future matching Upcoming/Delayed flights appear. Search PVG -> JFK and a displayed date; results narrow correctly. An unmatched airport gives a helpful empty state. |
+| 2 | Public status | Look up MU101 on its departure or arrival date. See status, airports and timestamps. Omit the date: inline validation. Optional airline disambiguates identical flight numbers. |
+| 3 | Registration | Create a full customer; missing/invalid dates/passwords are rejected inline. Register an agent with a new unique ID. Reuse ID 1001 or an existing email: clear duplicate error. Register staff in China Eastern: no permissions. New agent has no airline assignment. |
+| 4 | Login and home | Select the correct role and enter email/password. Wrong password or wrong role: inline error. Success: role-specific overview with nav, user card and KPI tiles. Staff uses an email username. |
+| 5 | Customer flights | Login alice@example.com. Default Upcoming; switch Past and All reservations. Filter source/destination by city/airport and both date bounds. Other customers' tickets are absent. |
+| 6 | Customer purchase | Search and select MU101; confirm. A new ticket and purchases row appear together and My flights shows confirmation. Attempt MU103 after its last seat is taken: sold-out error. Past/cancelled flights cannot be bought. Changing hidden customer/price/agent values cannot alter server identity or fare. |
+| 7 | Customer spending | Past-year total and six-month bar chart appear. Select an inclusive date range or one month; both total and chart update. Missing months are zero-filled. Missing/reversed bounds are rejected. |
+| 8 | Customer logout | Log out via sidebar. Goodbye page appears, with home/sign-in links. A protected URL now redirects to login. |
+| 9 | Agent flights | Login agent@example.com. View upcoming/past/all assisted bookings and filters. Other agents' sales remain absent. |
+| 10 | Agent purchase | Buy MU101 for bob@example.com: booking_agent_id=1001 is recorded. Unknown customer fails. Buying WP101 fails with 403. Login newagent@example.com: all airlines fail until an Admin assigns this account. |
+| 11 | Agent search | Agent can search the public schedule from sidebar, including unassigned airlines. Purchase still enforces the assignment independently. |
+| 12 | Commission | Past 30 UTC dates: total commission, average per sold ticket and count. Custom range updates all three. Commission is 10% per assisted ticket, rounded to cents; empty periods show zero average. |
+| 13 | Top customers | Agent top-five ticket counts (six months) and top-five commission (year) each have a bar chart and a matching table. |
+| 14 | Agent logout | POST logout clears the session and returns the goodbye page. |
+| 15 | Staff flights / manifest | Login staff@ce.example. Default own-airline next-30-day schedule; use past/current/upcoming tabs and date/route filters. Open MU101 passenger list. WP101 manifest is inaccessible. |
+| 16 | Create flight | Login admin@ce.example. Choose a plane from own fleet, airports, future timestamps, price and initial status. Arrival <= departure, nonexistent/other-airline plane, invalid status/negative price and duplicate number fail. Success appears in own schedule. |
+| 17 | Change status | Login operator@ce.example. Change MU101 to Delayed; verify public status. Ordinary staff POST fails with 403; foreign WP101 fails. Admin-only permission without Operator also fails. |
+| 18 | Add airplane | Admin adds ID 4 with positive capacity. Confirmation lists all own-airline airplanes. Duplicate ID/invalid capacity fails. A forged airline field is ignored. |
+| 19 | Add airport | Admin adds SFO / San Francisco. It appears in the global airport directory and flight selectors. Duplicate airport gives an inline error. Other roles are denied. |
+| 20 | Top agents | Staff Booking agents report shows top five by monthly and yearly ticket count and past-year commission. Another airline's agent totals are excluded. |
+| 21 | Frequent customers | Most frequent completed travelers last year are shown, including ties. Look up alice@example.com; history contains only Arrived China Eastern flights. |
+| 22 | Sales reports | Past-month/year counts, custom range count/revenue and month-wise chart match purchase-date data. Custom end date includes the entire day. |
+| 23 | Revenue mix | Past-month and past-year pie/doughnut charts show gross direct vs agent-assisted fares; tables match. Only staff airline is included. |
+| 24 | Top destinations | Top-three destination cities for past 3 months and year are counted from completed passenger journeys. |
+| 25 | Grant permissions | Admin selects a same-airline staff member and checks Admin/Operator. Existing grants stay; no duplicate rows. Cross-airline target, invalid permission, and non-Admin callers are denied. A logged-in target gains access on their next request. |
+| 26 | Assign agent | Admin adds newagent@example.com by email. Assignment only affects their own airline. Nonexistent agents fail inline. Repeat is harmless. The agent can now book own-airline flights. |
+| 27 | Staff logout | Session clears, goodbye page appears and protected routes redirect to sign-in. |
+
+## Permission-denial matrix
+
+Use direct URL/POST requests as well as the UI. CSRF tokens are required even for denied POST tests; the automated helpers supply them.
+
+| Action | Customer | Agent | Staff (none) | Operator only | Admin only | Admin + Operator |
+|---|---|---|---|---|---|---|
+| Own-airline staff reports/manifests | 403 | 403 | Allowed | Allowed | Allowed | Allowed |
+| Create flight / airplane / airport | 403 | 403 | 403 | 403 | Allowed | Allowed |
+| Grant permission / assign agent | 403 | 403 | 403 | 403 | Allowed | Allowed |
+| Change flight status | 403 | 403 | 403 | Allowed | 403 | Allowed |
+| Modify another airline | 403 | 403 | Denied | Denied | Denied | Denied |
+
+All anonymous protected GETs redirect to login. Missing/invalid CSRF yields 400. A staff member registering with a forged Admin field receives no grant. Changing the session airline field does not override the database staff airline.
+
+## Transaction and display checks
+
+- Submit two concurrent purchases for MU103's one remaining seat: exactly one succeeds; sold count becomes 2, with no orphan tickets.
+- Simulate failure of the purchases INSERT after ticket INSERT: the transaction removes the ticket too. AUTO_INCREMENT gaps are acceptable.
+- Under the original fixture, China Eastern has 30 purchased tickets with gross revenue **19,985.00**, direct **7,565.00**, assisted **12,420.00**. Agent 1001 has 19 purchases and total commission **1,242.00** over an all-history range.
+- SQL injection strings in search/login/grant fields remain data. HTML script strings in an airport city are escaped in the directory.
+- Narrow the viewport below 900px: sidebar becomes a top menu. Tables scroll within their cards; forms and grids reflow on phones. Toggle navigation and dismiss toasts using keyboard-accessible buttons.
+- Chart.js uses the specified CDN. If offline, complete tables still show every report value, with an unavailable-chart message instead of a blank report.

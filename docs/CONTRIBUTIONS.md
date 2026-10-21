@@ -1,9 +1,7 @@
 # Contribution statement
 
-This package is prepared for an **individual** Part 3 project. No teammate contributions are claimed or invented.
+This is an individual-project implementation prepared with Codex AI assistance. No teammate contributions, work plan or peer evaluation are fabricated.
 
-The application, tests and documentation in this package were produced with Codex AI assistance in response to the student's request. The professor's Part 1 v1 ER reference and the earlier Part 2 derived conversion supplied the schema baseline. The student is responsible for reviewing the submission, following their course's AI-use policy, and being able to explain the complete implementation during the demonstration.
+The latest user-supplied build brief defined the Waypoint branding, exact database schema, stack, use cases and visual system. Codex assisted with implementation, fixture data, tests, visual verification and documentation. The student should review the source, follow the course's AI-use policy, and be prepared to explain the full system at the demonstration.
 
-A separate professor-authored Part 2 SQL solution has not yet been retrieved. The package must be updated and retested if that solution differs from the current baseline.
-
-If submitting as a two-person team, replace this file with an accurate, mutually agreed account of actual work completed by each teammate; do not present a hypothetical allocation as completed work. The current package does not assert that a team work plan or teammate evaluation was completed.
+If the submission becomes a two-person project, replace this statement with the actual agreed contributions of both people. The earlier professor Part 1 v1 diagram was inspected during prior work; a separate professor Part 2 SQL solution has not been claimed as retrieved.

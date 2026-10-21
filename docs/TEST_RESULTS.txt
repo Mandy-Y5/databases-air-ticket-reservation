@@ -1,0 +1,37 @@
+Waypoint / Databases CSCI-SHU 213 / Project Part 3
+Verification date: 2026-10-21 (Asia/Shanghai)
+
+Actual database engines used:
+- MySQL 8.0.46 (Homebrew), newly initialized isolated data directory, local socket, networking disabled.
+- MariaDB 10.4.28 (XAMPP), newly initialized isolated data directory, local socket, networking disabled.
+- No SQLite or database mocks were used for this revision.
+
+MySQL full regression suite:
+..............................                                           [100%]
+30 passed in 6.64s
+
+MariaDB full regression suite:
+..............................                                           [100%]
+30 passed in 6.09s
+
+Additional executed checks:
+- schema.sql and seed.sql executed on both engines.
+- Exact application table count: 11.
+- Fixture counts: 2 airlines, 5 airports, 6 airplanes, 24 flights, 6 customers, 3 agents, 6 staff and 60 purchases.
+- Python source compilation passed.
+- All application SQL is static and all request values are bound through PyMySQL cursor.execute(sql, params).
+- check-db on the live MySQL demo found no orphan tickets or overbooked flights.
+- Public localhost homepage returned HTTP 200.
+- Browser: public landing, three role logins/homepages, mobile navigation expansion, spending bar chart and revenue doughnut charts.
+- Chart.js rendered successfully from its pinned CDN in the actual browser.
+- Browser captures in docs/images are from a narrow viewport. Automated page tests do not constitute screenshot testing at every viewport or in every browser.
+
+Known fixture totals (all purchase dates, China Eastern only):
+30 tickets; gross USD 19,985.00; direct USD 7,565.00; agent-assisted USD 12,420.00.
+Agent 1001: 19 tickets and USD 1,242.00 commission.
+
+All 27 requested use cases are represented in USE_CASES.md and MANUAL_TESTS.md.
+The current schema is the latest user-supplied schema. No separate professor-authored Part 2 SQL retrieval is claimed.
+No live payments, external airline inventory or public internet deployment was performed.
+
+Download package smoke test: ZIP CRCs and SHA256 manifest verified; extracted package initialized/seeded on a separate MySQL 8 database, passed check-db and served all public/auth forms successfully.

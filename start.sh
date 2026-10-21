@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-if [ "${DB_ENGINE:-sqlite}" = "sqlite" ] && [ ! -f "${SQLITE_PATH:-instance/airticket.sqlite}" ]; then
-  .venv/bin/python -m flask --app run init-db
-  .venv/bin/python -m flask --app run seed-demo
+if [ ! -d .venv ]; then
+  python3 -m venv .venv
+  .venv/bin/python -m pip install -r requirements.txt
 fi
-exec .venv/bin/python run.py
+.venv/bin/python -m flask --app app check-db
+exec .venv/bin/python app.py

@@ -1,54 +1,52 @@
-import os
-import sys
+import os,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import pytest
-import uuid
-import pymysql
-from airticket import create_app
-from airticket.seed import initialize,seed
-from airticket.db import get_db
+from app import create_app
+from cli import execute_script
+from db import execute
 
-@pytest.fixture
-def app(tmp_path):
-    config={'TESTING':True,'SECRET_KEY':'test-only-secret','DATABASE':str(tmp_path/'test.sqlite')}
-    admin=None
-    name=None
-    if os.environ.get('TEST_DB_ENGINE')=='mysql':
-        # Only create/drop a fresh random test database owned by this fixture.
-        admin=pymysql.connect(host=os.environ.get('DB_HOST','127.0.0.1'),
-            port=int(os.environ.get('DB_PORT','3306')),user=os.environ.get('DB_USER','root'),
-            password=os.environ.get('DB_PASSWORD',''),unix_socket=os.environ.get('DB_SOCKET') or None,autocommit=True)
-        name='air213_test_'+uuid.uuid4().hex[:12]
-        with admin.cursor() as c:
-            c.execute(f'CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci')
-        config.update(DB_ENGINE='mysql',DB_NAME=name)
-    app=create_app(config)
+RESET='''DELETE FROM purchases;
+DELETE FROM ticket;
+DELETE FROM permission;
+DELETE FROM booking_agent_work_for;
+DELETE FROM airline_staff;
+DELETE FROM booking_agent;
+DELETE FROM customer;
+DELETE FROM flight;
+DELETE FROM airplane;
+DELETE FROM airport;
+DELETE FROM airline;'''
+
+@pytest.fixture(scope='session')
+def test_app():
+    name=os.environ.get('TEST_DB_NAME','waypoint_test')
+    if not name.startswith('waypoint_test'):raise RuntimeError('Tests require a dedicated waypoint_test-prefixed database.')
+    app=create_app({'TESTING':True,'SECRET_KEY':'test-only-secret','DB_NAME':name})
     with app.app_context():
-        initialize(app);seed()
-    try:
-        yield app
-    finally:
-        if admin:
-            with admin.cursor() as c:
-                c.execute(f'DROP DATABASE `{name}`')
-            admin.close()
+        # Reset only the deliberately dedicated waypoint_test-prefixed schema.
+        execute_script(Path(app.root_path)/'tests'/'reset_schema.sql')
+        execute_script(Path(app.root_path)/'schema.sql')
+    return app
 
 @pytest.fixture
-def client(app):
-    return app.test_client()
+def app(test_app):
+    with test_app.app_context():
+        for sql in RESET.split(';'):
+            if sql.strip():execute(sql)
+        execute_script(Path(test_app.root_path)/'seed.sql')
+    yield test_app
 
+@pytest.fixture
+def client(app):return app.test_client()
 
 def csrf(client):
-    client.get('/login')
-    with client.session_transaction() as s:
-        return s['csrf']
+    client.get('/auth/login')
+    with client.session_transaction() as s:return s['csrf']
 
-
-def post(client,path,data=None,**kw):
+def post(client,path,data=None,**kwargs):
     data=dict(data or {});data['csrf']=csrf(client)
-    return client.post(path,data=data,**kw)
+    return client.post(path,data=data,**kwargs)
 
-
-def login(client,identity='alice@example.com',role='customer',password='DemoPass123!',agent_id='1001'):
-    return post(client,'/login',{'role':role,'identity':identity,'password':password,'booking_agent_ID':agent_id})
+def login(client,role='customer',identity='alice@example.com',password='password123'):
+    return post(client,'/auth/login',{'role':role,'email':identity,'password':password})

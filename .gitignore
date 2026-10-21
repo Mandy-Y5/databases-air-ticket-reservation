@@ -1,9 +1,10 @@
 .venv/
+venv/
 instance/
 __pycache__/
 .pytest_cache/
 .env
+.env.local
 *.pyc
-
-.DS_Store
 *.log
+.DS_Store

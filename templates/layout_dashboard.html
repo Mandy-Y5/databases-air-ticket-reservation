@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% from 'partials/icons.html' import icon %}
+{% block dashboard_content %}<div class="page-heading"><div><div class="eyebrow">{{ g.user.airline_name if g.user.role=='staff' else 'YOUR WORKSPACE' }}</div><h1>{{ title }}</h1><p>{{ subtitle }}</p></div>{% block heading_action %}{% endblock %}</div>{% block page %}{% endblock %}{% endblock %}

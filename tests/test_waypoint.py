@@ -1,0 +1,251 @@
+from datetime import timedelta
+from decimal import Decimal
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import pytest
+from conftest import login,post
+from db import execute,one,transaction
+from queries import Q
+from services import today,now
+
+
+def test_schema_seed_real_mysql_counts(app):
+    with app.app_context():
+        assert one('SELECT VERSION() AS version')['version']
+        tables=execute('SHOW TABLES');assert len(tables)==11
+        for sql,n in [('SELECT COUNT(*) AS n FROM airline',2),('SELECT COUNT(*) AS n FROM airport',5),('SELECT COUNT(*) AS n FROM airplane',6),('SELECT COUNT(*) AS n FROM flight',24),('SELECT COUNT(*) AS n FROM customer',6),('SELECT COUNT(*) AS n FROM booking_agent',3),('SELECT COUNT(*) AS n FROM purchases',60)]:assert one(sql)['n']==n
+        assert one(Q['customer_user'],{'identity':'alice@example.com'})['password']==hashlib.md5(b'password123').hexdigest()
+
+
+def test_public_search_and_status(client,app):
+    assert client.get('/').status_code==200
+    body=client.get('/?source=Shanghai&destination=JFK').data
+    assert b'MU101' in body and b'MU102' not in body and b'MUH01' not in body
+    with app.app_context():
+        f=one(Q['own_flight'],{'airline':'China Eastern','number':'MU101'})
+    date=f['departure_time'].strftime('%Y-%m-%d')
+    assert b'MU101' in client.get('/?date='+date).data
+    assert b'MU101' in client.get('/status?number=MU101&date='+date).data
+    assert b'Choose an arrival or departure date' in client.get('/status?number=MU101').data
+    assert b'MU101' not in client.get('/?source=%27%20OR%201%3D1--').data
+
+
+def test_auth_inline_errors_csrf_session_and_logout(client):
+    assert client.post('/auth/login',data={}).status_code==400
+    assert login(client,password='bad').status_code==401
+    assert b'The email or password' in login(client,password='bad').data
+    assert login(client,identity="' OR 1=1 --").status_code==401
+    assert login(client).status_code==302
+    with client.session_transaction() as s:assert s['role']=='customer' and s['email']=='alice@example.com'
+    assert client.get('/customer/home').status_code==200
+    assert post(client,'/auth/logout').status_code==302
+    assert b'You\xe2\x80\x99re all signed out' in client.get('/auth/goodbye').data
+    assert client.get('/customer/home').status_code==302
+
+
+def customer_fields():
+    return {'role':'customer','email':'fresh@example.com','password':'password123','name':'Fresh Person','building_number':'10','street':'Test Street','city':'Shanghai','state':'Shanghai','phone_number':'13800000000','passport_number':'FAKE123','passport_expiration':'2036-01-01','passport_country':'Demo','date_of_birth':'2000-01-01'}
+
+
+def test_customer_registration_and_duplicate_inline(client,app):
+    data=customer_fields()
+    assert post(client,'/auth/register',data).status_code==302
+    r=post(client,'/auth/register',data);assert r.status_code==400 and b'already registered' in r.data
+    assert post(client,'/auth/register',dict(data,email='bad')).status_code==400
+    assert post(client,'/auth/register',dict(data,email='next@example.com',passport_expiration='2000-01-01')).status_code==400
+    assert login(client,identity='fresh@example.com').status_code==302
+
+
+def test_agent_and_staff_registration_no_grants(client,app):
+    assert post(client,'/auth/register',{'role':'agent','email':'freshagent@example.com','password':'password123','booking_agent_id':'2001','airline':'China Eastern'}).status_code==302
+    assert post(client,'/auth/register',{'role':'agent','email':'dup@example.com','password':'password123','booking_agent_id':'1001'}).status_code==400
+    assert post(client,'/auth/register',{'role':'staff','email':'freshstaff@example.com','password':'password123','first_name':'New','last_name':'Staff','date_of_birth':'2000-01-01','airline':'China Eastern','permissions':['Admin']}).status_code==302
+    with app.app_context():
+        assert not execute(Q['permissions'],{'identity':'freshstaff@example.com'})
+        assert not one(Q['agent_assignment'],{'identity':'freshagent@example.com','airline':'China Eastern'})
+
+
+def test_customer_purchase_forced_identity_price_and_atomicity(client,app):
+    login(client)
+    assert client.get('/customer/purchase?airline=China+Eastern&number=MU101').status_code==200
+    r=post(client,'/customer/purchase',{'airline':'China Eastern','number':'MU101','customer':'bob@example.com','price':'0.01','agent_id':'1001'})
+    assert r.status_code==302
+    with app.app_context():
+        row=one('SELECT p.*,f.price FROM purchases p JOIN ticket t ON t.ticket_id=p.ticket_id JOIN flight f ON f.airline_name=t.airline_name AND f.flight_num=t.flight_num ORDER BY p.ticket_id DESC LIMIT 1')
+        assert row['customer_email']=='alice@example.com' and row['booking_agent_id'] is None and row['price']==Decimal('695')
+        assert one('SELECT COUNT(*) AS n FROM ticket')['n']==61 and one('SELECT COUNT(*) AS n FROM purchases')['n']==61
+
+
+def test_agent_purchase_scope_and_existing_customer(client,app):
+    login(client,'agent','agent@example.com')
+    assert post(client,'/agent/purchase',{'airline':'Waypoint Air','number':'WP101','customer':'alice@example.com'}).status_code==403
+    r=post(client,'/agent/purchase',{'airline':'China Eastern','number':'MU101','customer':'absent@example.com'})
+    assert r.status_code==400 and b'must register' in r.data
+    assert post(client,'/agent/purchase',{'airline':'China Eastern','number':'MU101','customer':'bob@example.com'}).status_code==302
+    with app.app_context():
+        assert one('SELECT booking_agent_id FROM purchases ORDER BY ticket_id DESC LIMIT 1')['booking_agent_id']==1001
+
+
+def test_unassigned_agent_cannot_book(client):
+    login(client,'agent','newagent@example.com')
+    assert post(client,'/agent/purchase',{'airline':'China Eastern','number':'MU101','customer':'alice@example.com'}).status_code==403
+
+
+def test_past_cancelled_and_sold_out(client,app):
+    login(client)
+    assert post(client,'/customer/purchase',{'airline':'China Eastern','number':'MUH01'}).status_code==400
+    assert post(client,'/customer/purchase',{'airline':'China Eastern','number':'MU103'}).status_code==302
+    assert post(client,'/customer/purchase',{'airline':'China Eastern','number':'MU103'}).status_code==400
+    with app.app_context():assert one(Q['count_sold'],{'airline':'China Eastern','number':'MU103'})['sold']==2
+
+
+def test_concurrent_last_seat(app):
+    clients=[app.test_client(),app.test_client()]
+    for c in clients:login(c)
+    def purchase(c):return post(c,'/customer/purchase',{'airline':'China Eastern','number':'MU103'}).status_code
+    with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(purchase,clients))
+    assert sorted(results)==[302,400]
+    with app.app_context():
+        assert one(Q['count_sold'],{'airline':'China Eastern','number':'MU103'})['sold']==2
+        assert one('SELECT COUNT(*) AS n FROM ticket')['n']==61
+        assert one('SELECT COUNT(*) AS n FROM purchases')['n']==61
+
+
+def test_failed_booking_rollback_no_orphans(client,app):
+    login(client,'agent','newagent@example.com')
+    post(client,'/agent/purchase',{'airline':'China Eastern','number':'MU101','customer':'bob@example.com'})
+    with app.app_context():
+        assert one('SELECT COUNT(*) AS n FROM ticket')['n']==60
+        assert one('SELECT COUNT(*) AS n FROM purchases')['n']==60
+
+
+@pytest.mark.parametrize('role,identity,code',[('customer','alice@example.com',403),('agent','agent@example.com',403),('staff','staff@ce.example',403),('staff','operator@ce.example',403),('staff','admin@ce.example',200)])
+def test_admin_guard_all_management_routes(client,role,identity,code):
+    login(client,role,identity)
+    for path in ['/staff/flights/new','/staff/airplanes','/staff/airports','/staff/permissions','/staff/agent-access']:
+        assert client.get(path).status_code==code
+    assert post(client,'/staff/airplanes',{'plane':'90','seats':'100'}).status_code==(302 if code==200 else code)
+
+
+def test_operator_guard_and_own_airline(client,app):
+    login(client,'staff','staff@ce.example')
+    assert post(client,'/staff/flights/status',{'number':'MU101','status':'Delayed'}).status_code==403
+    login(client,'staff','operator@ce.example')
+    assert post(client,'/staff/flights/status',{'number':'WP101','status':'Delayed','airline':'Waypoint Air'}).status_code==404
+    assert post(client,'/staff/flights/status',{'number':'MU101','status':'evil'}).status_code==400
+    assert post(client,'/staff/flights/status',{'number':'MU101','status':'Delayed'}).status_code==302
+    with app.app_context():assert one(Q['own_flight'],{'airline':'China Eastern','number':'MU101'})['status']=='Delayed'
+
+
+def test_admin_create_and_validation(client,app):
+    login(client,'staff','admin@ce.example')
+    future=now()+timedelta(days=12)
+    data={'number':'MU900','source':'PVG','destination':'LAX','departure':future.strftime('%Y-%m-%dT%H:%M'),'arrival':(future+timedelta(hours=12)).strftime('%Y-%m-%dT%H:%M'),'price':'456.78','plane':'1','status':'Upcoming','airline':'Waypoint Air'}
+    for change in [{'plane':'99'},{'price':'-1'},{'price':'1.001'},{'arrival':data['departure']},{'destination':'PVG'},{'status':'bad'}]:assert post(client,'/staff/flights/new',dict(data,**change)).status_code==400
+    assert post(client,'/staff/flights/new',data).status_code==302
+    assert post(client,'/staff/flights/new',data).status_code==400
+    with app.app_context():
+        assert one(Q['own_flight'],{'airline':'China Eastern','number':'MU900'})
+        assert not one(Q['own_flight'],{'airline':'Waypoint Air','number':'MU900'})
+
+
+def test_admin_airplane_airport_assignments_grants(client,app):
+    login(client,'staff','admin@ce.example')
+    assert post(client,'/staff/airplanes',{'plane':'4','seats':'100','airline':'Waypoint Air'}).status_code==302
+    assert post(client,'/staff/airplanes',{'plane':'4','seats':'100'}).status_code==400
+    assert post(client,'/staff/airports',{'name':'SFO','city':'San Francisco'}).status_code==302
+    assert post(client,'/staff/airports',{'name':'SFO','city':'San Francisco'}).status_code==400
+    assert post(client,'/staff/agent-access',{'email':'none@example.com'}).status_code==400
+    assert post(client,'/staff/agent-access',{'email':'newagent@example.com'}).status_code==302
+    assert post(client,'/staff/agent-access',{'email':'newagent@example.com'}).status_code==302
+    assert post(client,'/staff/permissions',{'target':'staff@ce.example','permissions':['Operator','Admin']}).status_code==302
+    assert post(client,'/staff/permissions',{'target':'staff@wa.example','permissions':['Admin']}).status_code==403
+    assert post(client,'/staff/permissions',{'target':'staff@ce.example','permissions':['Owner']}).status_code==400
+    with app.app_context():
+        assert one(Q['own_plane'],{'airline':'China Eastern','plane':4})
+        assert not one(Q['own_plane'],{'airline':'Waypoint Air','plane':4})
+        assert one(Q['agent_assignment'],{'airline':'China Eastern','identity':'newagent@example.com'})
+
+
+def test_grant_rechecked_for_existing_session(app):
+    staff=app.test_client();admin=app.test_client()
+    login(staff,'staff','staff@ce.example');login(admin,'staff','admin@ce.example')
+    assert post(staff,'/staff/flights/status',{'number':'MU101','status':'Delayed'}).status_code==403
+    post(admin,'/staff/permissions',{'target':'staff@ce.example','permissions':['Operator']})
+    assert post(staff,'/staff/flights/status',{'number':'MU101','status':'Delayed'}).status_code==302
+
+
+@pytest.mark.parametrize('role,identity,paths',[('customer','alice@example.com',['/customer/home','/customer/flights?view=past','/customer/spending','/customer/spending?month=2026-01','/customer/spending?start=2020-01-01&end=2030-01-01']),('agent','agent@example.com',['/agent/home','/agent/flights','/agent/commission','/agent/commission?start=2020-01-01&end=2030-01-01','/agent/customers']),('staff','admin@ce.example',['/staff/home','/staff/flights','/staff/flights?view=past','/staff/flights?view=current','/staff/flights/MU101/passengers','/staff/reports','/staff/revenue','/staff/destinations','/staff/agents','/staff/customers?customer=alice@example.com'])])
+def test_every_role_page_and_reports(client,role,identity,paths):
+    login(client,role,identity)
+    for path in paths:assert client.get(path).status_code==200,path
+    path='/customer/spending' if role=='customer' else '/agent/commission' if role=='agent' else '/staff/reports'
+    assert client.get(path+'?start=2026-10-01').status_code==400
+    assert client.get(path+'?start=2026-10-10&end=2026-10-01').status_code==400
+
+
+def test_exact_aggregate_results_and_airline_boundaries(app):
+    with app.app_context():
+        p={'identity':'admin@ce.example','role':'staff','airline':'China Eastern','agent_id':None,'start':'2000-01-01','end':'2099-01-01','now':now(),'customer':'alice@example.com'}
+        rows=execute(Q['sales'],p)
+        assert len(rows)==30 and sum(r['price'] for r in rows)==Decimal('19985')
+        revenue={r['name']:r['value'] for r in execute(Q['revenue'],p)}
+        assert revenue=={'Direct':Decimal('7565'),'Agent-assisted':Decimal('12420')}
+        assert [r['name'] for r in execute(Q['top_agents_tickets'],p)]==['agent@example.com']
+        p.update(role='agent',identity='agent@example.com',agent_id=1001)
+        rows=execute(Q['sales'],p);assert len(rows)==19 and sum(r['commission'] for r in rows)==Decimal('1242')
+        hist=execute(Q['customer_history'],p);assert all(r['flight_num'].startswith('MU') for r in hist)
+
+
+def test_manifest_and_customer_privacy(client):
+    login(client)
+    assert b'bob@example.com' not in client.get('/customer/flights?view=all').data
+    assert client.get('/staff/flights/MU101/passengers').status_code==403
+    login(client,'staff','admin@ce.example')
+    assert client.get('/staff/flights/WP101/passengers').status_code==404
+    r=client.get('/staff/flights?view=all&start=2020-01-01&end=2030-01-01')
+    assert b'WP101' not in r.data
+    assert b'admin@wa.example' not in client.get('/staff/permissions').data
+
+
+def test_parameter_binding_and_escaped_output(client,app):
+    login(client,'staff','admin@ce.example')
+    assert post(client,'/staff/airports',{'name':'ZZZ','city':'<script>alert(1)</script>'}).status_code==302
+    body=client.get('/staff/airports').data
+    assert b'&lt;script&gt;alert(1)&lt;/script&gt;' in body and b'<script>alert(1)</script>' not in body
+    assert post(client,'/staff/permissions',{'target':"' OR 1=1 --",'permissions':['Admin']}).status_code==403
+
+
+def test_protected_routes_redirect_anonymous(client):
+    for path in ['/customer/home','/customer/flights','/customer/spending','/agent/home','/agent/flights','/agent/commission','/agent/customers','/staff/home','/staff/flights','/staff/reports','/staff/permissions']:
+        assert client.get(path).status_code==302
+
+
+def test_staff_airline_refreshed_from_database_not_session(client):
+    login(client,'staff','admin@ce.example')
+    with client.session_transaction() as s:s['airline_name']='Waypoint Air'
+    body=client.get('/staff/flights').data
+    assert b'MU101' in body and b'WP101' not in body
+    with client.session_transaction() as s:assert s['airline_name']=='China Eastern'
+
+
+def test_admin_does_not_implicitly_confer_operator(client,app):
+    with app.app_context():execute(Q['grant'],{'target':'staff@ce.example','permission':'Admin'})
+    login(client,'staff','staff@ce.example')
+    assert client.get('/staff/airplanes').status_code==200
+    assert post(client,'/staff/flights/status',{'number':'MU101','status':'Delayed'}).status_code==403
+
+
+def test_write_failure_rolls_back_ticket_and_purchase(client,app,monkeypatch):
+    import services
+    import pymysql
+    original=services.execute
+    def fail(sql,params=None):
+        if sql==Q['insert_purchase']:raise pymysql.err.IntegrityError(1452,'Simulated purchase write failure')
+        return original(sql,params)
+    login(client)
+    monkeypatch.setattr(services,'execute',fail)
+    assert post(client,'/customer/purchase',{'airline':'China Eastern','number':'MU101'}).status_code==409
+    with app.app_context():
+        assert one('SELECT COUNT(*) AS n FROM ticket')['n']==60
+        assert one('SELECT COUNT(*) AS n FROM purchases')['n']==60
