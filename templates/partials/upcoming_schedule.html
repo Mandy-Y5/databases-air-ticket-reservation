@@ -1,0 +1,16 @@
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/status_chip.html' import status_chip %}
+<section class="panel">
+  <div class="panel-heading"><div><h2>Upcoming flights · next 30 days</h2><p>{{ g.user.airline_name }} · {{ upcoming|length }} departures · all times UTC</p></div><a class="text-link" href="{{ url_for('staff.flights') }}">View schedule{{ icon('arrow',16) }}</a></div>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Flight</th><th>Route</th><th>Departure · UTC</th><th>Arrival · UTC</th><th>Status</th><th>Booked / seats</th><th>Passengers</th></tr></thead>
+    <tbody>{% for f in upcoming %}<tr>
+      <td><strong class="mono">{{ f.flight_num }}</strong><small>Plane {{ f.airplane_id }}</small></td>
+      <td><span class="route-cell mono">{{ f.departure_airport }}{{ icon('arrow',14) }}{{ f.arrival_airport }}</span></td>
+      <td class="mono">{{ f.departure_time.strftime('%d %b %Y, %H:%M') }}</td>
+      <td class="mono">{{ f.arrival_time.strftime('%d %b %Y, %H:%M') }}</td>
+      <td>{{ status_chip(f.status) }}</td><td class="mono">{{ f.sold }} / {{ f.seats }}</td>
+      <td><a class="table-link" href="{{ url_for('staff.passengers',number=f.flight_num) }}">View list{{ icon('arrow',14) }}</a></td>
+    </tr>{% else %}<tr><td colspan="7" class="table-empty">No upcoming flights in the next 30 days. Create a future departure to add it to your schedule.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>

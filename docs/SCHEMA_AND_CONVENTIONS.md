@@ -53,3 +53,5 @@ migrate_legacy.py copies the immediately preceding pasted-schema build into an i
 Chart.js and fonts use the requested CDNs; tables remain usable offline. This is a local application against real MySQL, not a claim of a public production deployment. The supplied full-mark student Part 2 schema, seed and query results are now verified; they are not represented as a professor-authored Part 2 solution.
 
 Imported Part 2 purchase dates remain NULL. Date-based reports exclude unknown dates; capacity, ticket lists and completed-journey reports include those tickets. Original status and historical flight timestamps remain unchanged. See README and TEACHER_ALIGNMENT.md for the independent dataset workflow.
+
+Staff default schedule and create-flight preview use upcoming departures in [today UTC, today UTC + 30 days), also requiring departure_time > now. The create preview ignores user-supplied airline/route/date query parameters; the airline is always the authenticated staff record. Schedule/current/past filters on the separate operations page remain explicit alternatives. See PROJECT3_CHECKLIST.md for requirement mapping and the unchanged statistics interpretations.

@@ -23,11 +23,13 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `config.py` | Environment-backed MySQL credentials, signed-cookie/session settings and request limits. |
 | `db.py` | Per-request PyMySQL connection, cursor.execute(sql, params), row helpers and transactions. |
 | `docs/CONTRIBUTIONS.md` | Truthful individual/AI-assistance statement without invented teammate work. |
+| `docs/PROJECT3_CHECKLIST.md` | Page-by-page Project 3 requirement/hand-in mapping, final fixes, evidence and explicitly retained uncertainties. |
 | `docs/SCHEMA_AND_CONVENTIONS.md` | Exact schema provenance, concurrency, authorization, dates, commissions and practical boundaries. |
 | `docs/TEACHER_ALIGNMENT.md` | Exact professor-reference comparison, justified extensions and data-preserving migration steps. |
 | `docs/TEST_RESULTS.txt` | Final executed MySQL and MariaDB regression logs and browser-check scope. |
 | `docs/images/agent-login-mobile.png` | Actual in-app browser capture of the agent-login page at a narrow viewport. |
 | `docs/images/agent-mobile.png` | Actual in-app browser capture of the agent page at a narrow viewport. |
+| `docs/images/create-flight-upcoming.png` | Actual browser screenshot of the create-flight form and new upcoming schedule. |
 | `docs/images/customer-mobile.png` | Actual in-app browser capture of the customer page at a narrow viewport. |
 | `docs/images/home-mobile.png` | Actual in-app browser capture of the home page at a narrow viewport. |
 | `docs/images/project2-original-tickets.png` | Actual browser capture showing original customer reservations and explicitly unknown purchase dates. |
@@ -39,6 +41,7 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `queries.py` | Static executable parameterized SQL catalog for every user-facing component. |
 | `reference/Professor_Part1_v1.pdf` | Actual professor v1 ER diagram, visually inspected. |
 | `reference/Project_1.pdf` | Original professor written Project 1 requirements. |
+| `reference/Project_3.pdf` | Original Project 3 requirements used for the final review. |
 | `reference/part2_v1_derived.sql` | Prior final relational conversion of v1; derived artifact rather than professor-authored Part 2 SQL. |
 | `reference/project2_submission/01_create_tables-2.sql` | Unmodified authoritative full-mark Project 2 core schema. |
 | `reference/project2_submission/02_insert_data-2.sql` | Unmodified original fictional Project 2 fixture and SHA-256 account hashes. |
@@ -75,6 +78,7 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `templates/partials/icons.html` | Inline SVG stroke icon definitions and reusable icon macro. |
 | `templates/partials/sidebar.html` | Role-aware grouped navigation, active states, user/permission badges and logout. |
 | `templates/partials/status_chip.html` | Five requested status chip variants. |
+| `templates/partials/upcoming_schedule.html` | Read-only own-airline next-30-day future departures shown below the create-flight form, including validation-error renders. |
 | `templates/passengers.html` | Staff passenger manifest and selected flight summary. |
 | `templates/permissions.html` | Admin same-airline staff selector, Admin/Operator checkboxes and current grant table. |
 | `templates/purchase.html` | Flight review, passenger details, registered customer input for agents and reservation confirmation. |
@@ -90,7 +94,7 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `templates/top_destinations.html` | Staff destination ranking page specialization of analytics. |
 | `tests/conftest.py` | Real-MySQL fixtures guarded by a dedicated waypoint_test database-name prefix; seed reset and CSRF/login helpers. |
 | `tests/reset_schema.sql` | DROP/reset statements exclusively for the explicitly guarded disposable test database. |
-| `tests/test_waypoint.py` | Thirty-seven cases covering schema, auth, every role page, authorization, SQL reports, concurrency and rollback. |
+| `tests/test_waypoint.py` | Thirty-nine cases covering schema, auth, every role page, authorization, SQL reports, concurrency and rollback. |
 
 ## Generated local state (not delivered)
 

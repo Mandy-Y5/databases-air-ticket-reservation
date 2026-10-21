@@ -356,3 +356,37 @@ def test_core_matches_uploaded_full_mark_project2(app):
     sql=(root/'reference/project2_submission/01_create_tables-2.sql').read_text()
     sql=sql[sql.index('CREATE TABLE airline'):].replace('ticket_id INT PRIMARY KEY','ticket_id INT AUTO_INCREMENT PRIMARY KEY')
     assert sql in (root/'schema.sql').read_text()
+
+
+def test_part3_staff_default_upcoming_window_and_optional_views(client,app):
+    login(client,'staff','admin@ce.example')
+    with app.app_context():
+        later=now()+timedelta(days=40)
+        execute('UPDATE flight SET departure_time=%(start)s,arrival_time=%(end)s WHERE airline_name=%(airline)s AND flight_num=%(number)s',
+                {'start':later,'end':later+timedelta(hours=12),'airline':'China Eastern','number':'MU103'})
+    body=client.get('/staff/flights').data
+    assert b'MU101' in body and b'MU102' in body
+    assert all(number not in body for number in [b'MU200',b'MUH01',b'MU103',b'WP101'])
+    assert b'MU200' in client.get('/staff/flights?view=all').data
+    assert b'MU200' in client.get('/staff/flights?view=current').data
+    assert b'MUH01' in client.get('/staff/flights?view=past').data
+    assert b'MU103' in client.get('/staff/flights?start='+str(today())+'&end='+str(today()+timedelta(days=70))).data
+
+
+def test_part3_create_form_lists_next30_own_flights_and_keeps_list_on_error(client,app):
+    login(client,'staff','admin@ce.example')
+    with app.app_context():
+        later=now()+timedelta(days=40)
+        execute('UPDATE flight SET departure_time=%(start)s,arrival_time=%(end)s WHERE airline_name=%(airline)s AND flight_num=%(number)s',
+                {'start':later,'end':later+timedelta(hours=12),'airline':'China Eastern','number':'MU103'})
+    for response in [client.get('/staff/flights/new?airline=Waypoint+Air'),post(client,'/staff/flights/new',{})]:
+        assert response.status_code in (200,400)
+        assert b'Upcoming flights' in response.data and b'next 30 days' in response.data
+        assert b'MU101' in response.data and b'MU102' in response.data
+        assert all(number not in response.data for number in [b'MU200',b'MUH01',b'MU103',b'WP101'])
+    future=now()+timedelta(days=2)
+    response=post(client,'/staff/flights/new',{'number':'MU901','source':'PVG','destination':'JFK','departure':future.strftime('%Y-%m-%dT%H:%M'),
+        'arrival':(future+timedelta(hours=12)).strftime('%Y-%m-%dT%H:%M'),'price':'600','plane':'1','status':'Upcoming'})
+    assert response.status_code==302
+    assert b'MU901' in client.get(response.location).data
+    assert b'MU901' in client.get('/staff/flights/new').data

@@ -7,13 +7,13 @@ Original PDF diagram visually checked; original 4 files retained byte-for-byte.
 Part 3 extension: ticket_purchase, with explicitly unknown imported dates allowed as NULL.
 The supplied work is the user's full-mark submission, not a claimed professor-authored Part 2 solution.
 
-MySQL 8.0.46 full suite:
-.....................................                                    [100%]
-37 passed in 7.73s
+MySQL 8.0.46 final full suite:
+.......................................                                  [100%]
+39 passed in 8.15s
 
-MariaDB 10.4.28 full suite:
-.....................................                                    [100%]
-37 passed in 6.74s
+MariaDB 10.4.28 final full suite:
+.......................................                                  [100%]
+39 passed in 7.19s
 
 New checks:
 - All four supplied Part 2 query results reproduced.
@@ -40,3 +40,12 @@ Live setup:
 - Local preview: rolling demo :5001; original Project 2 data :5003.
 
 The earlier legacy migration adapter and its read-only-source preservation checks remain available.
+
+Final Project 3 regression additions:
+- Default staff list excludes departed/current, past, other-airline and >30-day departures.
+- Explicit all/current/past views still work; custom dates can include a >30-day flight.
+- Create form shows only next-30-day own-airline future departures on GET and invalid POST.
+- A valid new flight is visible after creation and on reopening the form.
+Browser: default operations has Upcoming active and 3 departures, no MU200;
+create page shows MU101/MU102/MU103 under the form. Screenshot saved in docs/images.
+No live reservation data was edited for these checks; mutations occur only in the guarded test database.

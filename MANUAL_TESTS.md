@@ -72,3 +72,12 @@ All anonymous protected GETs redirect to login. Missing/invalid CSRF yields 400.
 - Alice's All reservations includes three original tickets and Unknown purchase dates. Purchase-date reports exclude them, while staff manifests and completed-flight history retain them.
 - Use the original dates in flight filters. All original departures are past as of October 21, 2026, so upcoming search is empty.
 - Create a future flight as staff01, buy as a customer/authorized agent, and verify a new ticket ID above 6 and a real UTC purchase date.
+
+## Project 3 default staff schedule (pages 4-5)
+
+- As admin@ce.example, open /staff/flights without parameters: Upcoming is active; MU101/MU102/MU103 appear, MU200 and Waypoint Air flights do not.
+- Schedule and In the air still allow seeing MU200; Past flights permits earlier journeys. Custom dates can extend the upcoming window.
+- Open /staff/flights/new: own-airline next-30-day departures appear beneath the form, with manifest links, status and seat totals.
+- Trigger a validation error: the form error and upcoming list are both retained. Create a valid future flight within the window: after redirect it is visible, and reopening the form includes it.
+- A departure beyond 30 days is excluded from both default lists but can be found with an appropriate date filter. Both regression cases test this in an isolated database.
+- With the original historical Project 2 dataset, the form displays the helpful empty-list message. This is expected; it does not change the original timestamps.

@@ -36,7 +36,7 @@ This is the separate query-reference document required for CSCI-SHU 213 Part 3. 
 - Route: `GET/POST /auth/login; GET /customer/home, /agent/home, /staff/home`
 - Guard: Credentials + CSRF; home role guard
 - Exact query IDs: `customer_user / agent_user / staff_user; permissions; sales; tickets / staff_flights`
-- Behavior: hashlib.md5(input) checked with constant-time comparison; agents must also supply their registered ID and staff use arbitrary unique usernames. Stores username/email, role, staff airline in signed Flask session. Role home links to all authorized use cases and shows flashes.
+- Behavior: Stored SHA-256 (original Part 2) or MD5 (Part 3 registration/demo) hashes checked with constant-time comparison; agents must also supply their registered ID and staff use arbitrary unique usernames. Stores username/email, role, staff airline in signed Flask session. Role home links to all authorized use cases and shows flashes.
 
 ### 5. Customer My flights
 
@@ -71,7 +71,7 @@ This is the separate query-reference document required for CSCI-SHU 213 Part 3. 
 - Route: `GET /agent/flights`
 - Guard: Agent
 - Exact query IDs: `tickets`
-- Behavior: Only records with the authenticated booking_agent_id; upcoming default and all required filters.
+- Behavior: Only tickets whose booking_agent_email matches the authenticated agent email; upcoming default and all required filters.
 
 ### 10. Agent purchase for customer
 
@@ -113,14 +113,14 @@ This is the separate query-reference document required for CSCI-SHU 213 Part 3. 
 - Route: `GET /staff/flights; GET /staff/flights/<number>/passengers`
 - Guard: Staff
 - Exact query IDs: `staff_flights; own_flight; passengers`
-- Behavior: Own airline from database. Next 30 days default; past/current/upcoming/date/route filters. Foreign-airline manifests denied.
+- Behavior: Own airline from database. Upcoming departures in the next 30 days by default; past/current/upcoming/date/route filters. Foreign-airline manifests denied.
 
 ### 16. Create flight
 
 - Route: `GET/POST /staff/flights/new`
 - Guard: Staff + Admin + CSRF
-- Exact query IDs: `planes; airports; own_plane; airport; create_flight`
-- Behavior: Own-airline fleet selector, validated airports/times/fare/status. Composite FK blocks cross-airline aircraft.
+- Exact query IDs: `planes; airports; staff_flights; own_plane; airport; create_flight`
+- Behavior: Own-airline future-departure list for the next 30 days appears below the form on initial display and after validation errors. Own-airline fleet selector, validated airports/times/fare/status. Composite FK blocks cross-airline aircraft.
 
 ### 17. Change flight status
 

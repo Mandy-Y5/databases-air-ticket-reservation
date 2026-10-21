@@ -196,3 +196,9 @@ ALTER TABLE ticket_purchase MODIFY purchase_date DATE NULL;
 ```
 
 Do not run the original create/insert scripts on an existing live database: their USE targets project2_airline_final. Use the controlled empty-target importer above.
+
+## Final Project 3 review
+
+See docs/PROJECT3_CHECKLIST.md for the page-by-page requirements review, delivered documents, known source-data limitations and demonstration checklist. Employee Flight operations now opens Upcoming by default for the next 30 UTC calendar days, excluding already-departed flights. Explicit Schedule, In the air and Past flights views remain available. The create-flight form shows the same own-airline upcoming window below it, including on validation errors. A successful create returns to the upcoming schedule, and the new row also appears when reopening the form if its departure is in that window.
+
+Latest verification: 39 tests passed on MySQL 8.0.46 and 39 on MariaDB 10.4.28, including the two requirements regressions and all previous original-data/authorization/transaction tests. Browser captures include docs/images/create-flight-upcoming.png.

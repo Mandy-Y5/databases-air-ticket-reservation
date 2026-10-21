@@ -64,3 +64,7 @@ To migrate a previous pasted-schema deployment:
 6. Use a fresh session secret or instance directory for the switchover so existing agents must sign in with all three credentials.
 
 Keep the source backup/database until the new version has been reviewed. The adapter is for the immediately preceding pasted-schema Waypoint build, not an arbitrary unknown database.
+
+## Final Project 3 default-view correction
+
+The default /staff/flights view is upcoming, not all. Its default interval is [today UTC, today UTC + 30 days), with the existing query also requiring departure_time > current UTC time. Delayed future departures remain upcoming in the temporal sense. Other views and custom route/date filters remain available. The create-flight GET and validation-error render both execute staff_flights with the same default upcoming window and authenticated airline. The new partial is presentation-only, with no embedded write forms or client-side access controls. New regression tests exercise past/current/foreign/over-30-day exclusions and successful new-row visibility. See PROJECT3_CHECKLIST.md.

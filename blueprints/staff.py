@@ -19,7 +19,7 @@ def home():return render_template('home.html',title='A clearer view of your airl
 @bp.get('/flights')
 @login_required('staff')
 def flights():
-    view=request.args.get('view','all')
+    view=request.args.get('view','upcoming')
     if view not in ('all','upcoming','past','current'):raise InputError('view','Choose a valid flight view.')
     default_start=today()-relativedelta(years=1) if view in ('past','current') else today()
     default_end=today()+timedelta(days=1) if view=='past' else today()+timedelta(days=30)
@@ -70,7 +70,8 @@ def create_flight():
             return redirect(url_for('staff.flights'))
         except InputError as e:g.errors[e.field]=str(e)
         except pymysql.err.IntegrityError:g.errors['number']='That flight number already exists in your airline.'
-    return render_template('create_flight.html',title='Create a flight',subtitle='Add a new departure to your airline’s schedule.',planes=execute(Q['planes'],scope()),airports=execute(Q['airports']),statuses=STATUSES),400 if g.errors else 200
+    return render_template('create_flight.html',title='Create a flight',subtitle='Add a new departure to your airline’s schedule.',planes=execute(Q['planes'],scope()),airports=execute(Q['airports']),statuses=STATUSES,
+        upcoming=execute(Q['staff_flights'],dict(scope(),source='',destination='',view='upcoming',start=today(),end=today()+timedelta(days=30)))),400 if g.errors else 200
 
 
 @bp.route('/airplanes',methods=['GET','POST'])
