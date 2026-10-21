@@ -104,9 +104,9 @@ def purchase_page():
                 if g.user['role']=='agent' and not one(Q['agent_assignment'],dict(p,identity=g.user['identity'])):
                     abort(403,'Your agent account has not been assigned to this airline. Ask an airline Admin for access.')
                 if one(Q['count_sold'],p)['sold']>=locked['seats']:raise InputError('purchase','This flight is sold out. Please choose another departure.')
-                ticket_id=execute(Q['insert_ticket'],p)['lastrowid']
+                ticket_id=execute(Q['insert_ticket'],dict(p,customer=customer,agent_email=g.user['identity'] if g.user['role']=='agent' else None))['lastrowid']
                 execute(Q['insert_purchase'],dict(p,ticket_id=ticket_id,customer=customer,
-                    agent_id=g.user.get('booking_agent_id') if g.user['role']=='agent' else None,purchase_date=today()))
+                    purchase_date=today()))
             flash('Reservation confirmed. Ticket #'+str(ticket_id)+' is ready in My flights.','success')
             return redirect(url_for(g.user['role']+'.flights'))
         except InputError as error:g.errors[error.field]=str(error)

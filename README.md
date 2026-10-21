@@ -5,11 +5,19 @@ A complete Flask/Jinja2 air ticket reservation application backed by **real MySQ
 
 Waypoint includes all 27 use cases in the supplied build brief: public search/status, all three registrations and logins, atomic ticket purchases, spending/commission reports, customer/agent rankings, airline operations, permission grants and agent assignments. The interface uses IBM Plex Sans/Mono, custom CSS, inline SVG icons and Chart.js.
 
-## Current schema contract
+## Professor Part 1 v1 baseline
 
-This revision implements the **exact 11-table schema supplied in the latest request**: `airline`, `airport`, `airplane`, `flight`, `ticket`, `customer`, `booking_agent`, `booking_agent_work_for`, `airline_staff`, `permission`, `purchases`. It replaces the earlier v1-derived application schema; it is not a claim that a distinct professor-authored Part 2 SQL solution was retrieved. The older implementation remains in Git history.
+This revision follows the professor's **Project_1.pdf** and **part 1_solution_v1.pdf**, both included in `reference/`. The ten core tables use the prior final relational conversion of that ER diagram. That conversion is a derived student/AI artifact, not a separately retrieved professor Part 2 SQL solution.
 
-No sale, session, permission-extension or inventory-lock table is added. Commission is 10% of the flight price. Agent IDs are unique, ticket IDs use AUTO_INCREMENT, and purchases retain the specified DATE field. See `docs/SCHEMA_AND_CONVENTIONS.md` for the consequences of these choices.
+- Airline/airport identifiers are `airline.name` and `airport.name`; airplane is keyed by `(airline_name, id)` and flight by `(airline_name, flight_num)`.
+- `booking_agent.email` is the primary key. `booking_agent_ID` is an additional credential and is not assigned an unsupported global UNIQUE constraint.
+- `ticket` holds the customer email and nullable assisting agent email, mapping v1's purchases, assist_by and for relationships. Direct tickets have no assisting agent. Agent IDs are displayed by joining the email-keyed agent.
+- Staff's multivalued permission is `staff_permission`; airline assignments are `agent_works_for`. Staff may have Admin, Operator, both or neither.
+- A small **date-only `ticket_purchase` table** supports Part 3's purchase-date reports. It is explicitly an application extension, not an attribute shown in the professor's v1 ER diagram. AUTO_INCREMENT allocates the original integer ticket key without changing its meaning.
+
+Agent sign-in now requires **email + password + agent ID**, as stated in Project 1. Staff sign in with a unique **username**, which need not be an email. Public flight status accepts airline + flight number without requiring a date; the Part 3 arrival/departure-date option is also retained. Staff reports include flight-status counts required by Project 1.
+
+Existing data can be copied from the previous pasted-schema version into an empty new database using `migrate_legacy.py`. The source is never modified; no purchase dates are fabricated. See `docs/TEACHER_ALIGNMENT.md` and `docs/SCHEMA_AND_CONVENTIONS.md`.
 
 ## 1. Install dependencies
 
@@ -28,9 +36,9 @@ Windows: `py -3 -m venv .venv`, then `.venv\Scripts\activate`. PyMySQL's RSA ext
 Connect with a MySQL administrator account. Use a **new** database rather than overwriting the earlier project database:
 
 ```sql
-CREATE DATABASE waypoint CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE waypoint_v1 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'waypoint'@'localhost' IDENTIFIED BY 'choose-your-local-password';
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES ON waypoint.* TO 'waypoint'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES ON waypoint_v1.* TO 'waypoint'@'localhost';
 ```
 
 For a remote application host, use an appropriately restricted host for that account. Database creation is an administrator operation; the application does not create or drop databases.
@@ -42,14 +50,14 @@ For a remote application host, use an appropriately restricted host for that acc
 ```sh
 export DB_HOST=127.0.0.1
 export DB_PORT=3306
-export DB_NAME=waypoint
+export DB_NAME=waypoint_v1
 export DB_USER=waypoint
 export DB_PASSWORD='choose-your-local-password'
 # Optional local socket, if using one instead of TCP:
 # export DB_SOCKET=/actual/path/to/mysql.sock
 ```
 
-Windows Command Prompt: `set DB_NAME=waypoint` (and similarly for the other variables). PowerShell: `$env:DB_NAME='waypoint'`. Never commit real database passwords.
+Windows Command Prompt: `set DB_NAME=waypoint_v1` (and similarly for the other variables). PowerShell: `$env:DB_NAME='waypoint_v1'`. Never commit real database passwords.
 
 ## 4. Initialize and launch
 
@@ -78,7 +86,7 @@ Terminate HTTPS at your reverse proxy and keep MySQL private. Use `COOKIE_SECURE
 
 ## Demo accounts
 
-**All seeded passwords are `password123`, stored as MD5 as explicitly required.** Login asks for account type, email and password; agents do not need to enter their ID at login.
+**All seeded passwords are `password123`, stored as MD5 as explicitly required.** Customers sign in with email/password. Agents must also enter their listed agent ID. Staff use the username field; seeded staff happen to have email-shaped usernames.
 
 | Account type | Email / username | Details |
 |---|---|---|
@@ -98,7 +106,7 @@ Terminate HTTPS at your reverse proxy and keep MySQL private. Use `COOKIE_SECURE
 | Airline staff | operator@wa.example | Waypoint Air, Operator only |
 | Airline staff | staff@wa.example | Waypoint Air, no permissions |
 
-Agent purchase target example: `bob@example.com`. Staff usernames are email addresses. New staff receive no permissions; new agents have no airline assignments. Admin does not imply Operator: the seeded Admin accounts are explicitly granted both.
+Agent purchase target example: `bob@example.com`. Staff usernames are unique strings; they are not required to be email addresses. New staff receive no permissions; new agents have no airline assignments. Admin does not imply Operator: the seeded Admin accounts are explicitly granted both.
 
 ## Fixture data
 
@@ -144,12 +152,12 @@ TEST_DB_NAME=waypoint_test python -m pytest tests -q
 
 On Windows set `TEST_DB_NAME` before running pytest. The suite refuses test database names without the `waypoint_test` prefix. It resets only that dedicated test schema using `tests/reset_schema.sql`, and reloads the 60-purchase fixture for every test. Never give a real application database a `waypoint_test` name.
 
-Tests cover all role pages, CRUD and permission boundaries, duplicate registration, injection/XSS, all report SQL, known sales/commission totals, atomic rollback and concurrent last-seat booking. The code was exercised against real MySQL 8.0.46 and MariaDB 10.4.28, not a database mock.
+Tests cover all role pages, CRUD and permission boundaries, duplicate-email registration, agent three-credential authentication, duplicate-ID isolation, injection/XSS, all report SQL, known sales/commission totals, atomic rollback and concurrent last-seat booking. The code was exercised against real MySQL 8.0.46 and MariaDB 10.4.28, not a database mock.
 
 ## 中文快速说明
 
-这是 **Waypoint 数据库课程项目**，对应 NYU Shanghai CSCI-SHU 213 Part 3。新版严格使用本次提供的 11 张表，依赖实际 MySQL，不再使用 SQLite 演示模式。
+这是 **Waypoint 数据库课程项目**，对应 NYU Shanghai CSCI-SHU 213 Part 3。本版以老师 Project 1 v1 为基础，使用 10 张核心表和 1 张明确标注的购票日期扩展表，依赖实际 MySQL，不再使用 SQLite 演示模式。
 
 安装依赖后，先创建独立数据库，设置上文 DB 环境变量，再依次执行 `init-db`、`seed-demo`、`check-db` 和 `python app.py`。浏览器打开 http://127.0.0.1:5001/。上述所有演示账户密码均为 **`password123`**。
 
-顾客使用 `alice@example.com`；代理使用 `agent@example.com`；员工使用 `admin@ce.example`。退出后选择相应账户类型切换登录。代理可为 `bob@example.com` 购票；`newagent@example.com` 尚未分配航空公司，购票会被拒绝。
+顾客使用 `alice@example.com`；代理使用 `agent@example.com` 并填写代理 ID `1001`；员工在用户名栏填写 `admin@ce.example`。退出后选择相应账户类型切换登录。代理可为 `bob@example.com` 购票；`newagent@example.com` 尚未分配航空公司，购票会被拒绝。

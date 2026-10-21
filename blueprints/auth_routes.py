@@ -15,10 +15,13 @@ def login():
     if role not in ROLE_QUERY:abort(400,'Choose a valid account type.')
     if request.method=='POST':
         try:
-            identity=email();password=request.form.get('password','')
+            identity=field('username',maxlen=50) if role=='staff' else email();password=request.form.get('password','')
+            agent_id=integer('booking_agent_id') if role=='agent' else None
             user=one(Q[ROLE_QUERY[role]],{'identity':identity})
             if not user or not hmac.compare_digest(user['password'].lower(),hash_password(password)):
                 raise InputError('password','The email or password does not match. Check your account type and try again.')
+            if role=='agent' and user['booking_agent_id']!=agent_id:
+                raise InputError('booking_agent_id','The booking agent ID does not match this email account.')
             session.clear();session.permanent=True
             session.update(identity=identity,email=identity,username=identity,role=role)
             if role=='staff':session['airline_name']=user['airline_name']
@@ -35,7 +38,7 @@ def register():
     airlines=execute(Q['airlines'])
     if request.method=='POST':
         try:
-            data={'email':email()};password=request.form.get('password','')
+            data={'username':field('username',maxlen=50)} if role=='staff' else {'email':email()};password=request.form.get('password','')
             if not 8<=len(password)<=128:raise InputError('password','Use a password of 8 to 128 characters.')
             data['password']=hash_password(password)
             if role=='customer':
@@ -49,7 +52,7 @@ def register():
             flash('Account created. Sign in to continue.'+(' Your airline Admin must grant access before you can manage flights.' if role=='staff' else ' An airline Admin must assign you before you can book for customers.' if role=='agent' else ''),'success')
             return redirect(url_for('auth_routes.login',role=role))
         except InputError as e:g.errors[e.field]=str(e)
-        except pymysql.err.IntegrityError:g.errors['email']='That email or booking agent ID is already registered. Use a different one or sign in.'
+        except pymysql.err.IntegrityError:g.errors['username' if role=='staff' else 'email']='That username or email is already registered. Use a different one or sign in.'
     return render_template('register.html',mode='register',role=role,airlines=airlines),400 if g.errors else 200
 
 

@@ -20,7 +20,8 @@ def status():
     rows=[];number=request.args.get('number','').strip();date=request.args.get('date','')
     if number:
         try:
-            start=datetime.strptime(date,'%Y-%m-%d').date()
-            rows=execute(Q['status'],{'number':number,'start':start,'end':start+timedelta(days=1),'airline':request.args.get('airline','').strip()})
-        except ValueError:g.errors['date']='Choose an arrival or departure date.'
+            start=datetime.strptime(date,'%Y-%m-%d').date() if date else None
+            if not start and not request.args.get('airline','').strip():raise ValueError('Airline or date required')
+            rows=execute(Q['status'],{'number':number,'start':start,'end':start+timedelta(days=1) if start else None,'airline':request.args.get('airline','').strip()})
+        except ValueError:g.errors['date']='Choose an airline or an arrival/departure date.'
     return render_template('status.html',flights=rows,mode='status',airports=execute(Q['airports']))

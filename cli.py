@@ -30,9 +30,9 @@ def register_cli(app):
         from db import one
         try:
             version=one('SELECT VERSION() AS version')['version']
-            orphans=one('SELECT COUNT(*) AS n FROM ticket t LEFT JOIN purchases p ON p.ticket_id=t.ticket_id WHERE p.ticket_id IS NULL')['n']
+            orphans=one('SELECT COUNT(*) AS n FROM ticket t LEFT JOIN ticket_purchase p ON p.ticket_id=t.ticket_id WHERE p.ticket_id IS NULL')['n']
             overbooked=execute("""SELECT f.airline_name,f.flight_num FROM flight f
-                JOIN airplane a ON a.airline_name=f.airline_name AND a.airplane_id=f.airplane_id
+                JOIN airplane a ON a.airline_name=f.airline_name AND a.id=f.airplane_id
                 JOIN ticket t ON t.airline_name=f.airline_name AND t.flight_num=f.flight_num
                 GROUP BY f.airline_name,f.flight_num,a.seats HAVING COUNT(*)>a.seats""")
         except Exception as exc:

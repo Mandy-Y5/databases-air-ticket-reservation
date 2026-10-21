@@ -6,10 +6,10 @@ from app import create_app
 from cli import execute_script
 from db import execute
 
-RESET='''DELETE FROM purchases;
+RESET='''DELETE FROM ticket_purchase;
 DELETE FROM ticket;
-DELETE FROM permission;
-DELETE FROM booking_agent_work_for;
+DELETE FROM staff_permission;
+DELETE FROM agent_works_for;
 DELETE FROM airline_staff;
 DELETE FROM booking_agent;
 DELETE FROM customer;
@@ -48,5 +48,6 @@ def post(client,path,data=None,**kwargs):
     data=dict(data or {});data['csrf']=csrf(client)
     return client.post(path,data=data,**kwargs)
 
-def login(client,role='customer',identity='alice@example.com',password='password123'):
-    return post(client,'/auth/login',{'role':role,'email':identity,'password':password})
+def login(client,role='customer',identity='alice@example.com',password='password123',agent_id=None):
+    if agent_id is None:agent_id={'agent@example.com':'1001','global@example.com':'1002','newagent@example.com':'1003'}.get(identity,'1001')
+    return post(client,'/auth/login',{'role':role,'username' if role=='staff' else 'email':identity,'password':password,'booking_agent_id':agent_id})

@@ -130,7 +130,8 @@ def reports():
     recent=sales(today()-relativedelta(months=1),end);year=sales(today()-relativedelta(years=1),end)
     return render_template('reports.html',title='Sales reports',subtitle='From the latest month to your next big milestone.',filters=True,start=start,end=selected_end,
         metrics=[('Tickets · past month',len(recent),'Rolling calendar month'),('Tickets · past year',len(year),'Rolling calendar year'),('Tickets · selected period',len(rows),'Filtered purchases'),('Gross revenue',total(rows,'price'),'USD · selected period')],
-        sections=[{'title':'Monthly ticket sales','subtitle':'Selected period · tickets','kind':'bar','rows':buckets(rows,start,selected_end,'count')}])
+        sections=[{'title':'Monthly ticket sales','subtitle':'Selected period · tickets','kind':'bar','rows':buckets(rows,start,selected_end,'count')},
+                  {'title':'Flight status breakdown','subtitle':'Selected departure dates · flights','kind':'bar','rows':normalize(execute(Q['status_counts'],report_params(start,selected_end)))}])
 
 
 @bp.get('/revenue')

@@ -1,19 +1,19 @@
 # Manual test checklist
 
-Import schema.sql then seed.sql into a new database and start the app. All demo passwords are **password123**. Use a fresh seed if you need the exact original 60 purchases and last-seat states. Every action listed is implemented server-side; controls being hidden is not the authorization mechanism.
+Import schema.sql then seed.sql into a new database and start the app. All demo passwords are **password123**. Agent IDs are 1001 (agent@example.com), 1002 (global@example.com), and 1003 (newagent@example.com). Use a fresh seed if you need the exact original 60 purchases and last-seat states. Every action listed is implemented server-side; controls being hidden is not the authorization mechanism.
 
 | # | Use case | Procedure and expected result |
 |---|---|---|
 | 1 | Public flight search | Search Shanghai -> JFK; only future matching Upcoming/Delayed flights appear. Search PVG -> JFK and a displayed date; results narrow correctly. An unmatched airport gives a helpful empty state. |
 | 2 | Public status | Look up MU101 on its departure or arrival date. See status, airports and timestamps. Omit the date: inline validation. Optional airline disambiguates identical flight numbers. |
-| 3 | Registration | Create a full customer; missing/invalid dates/passwords are rejected inline. Register an agent with a new unique ID. Reuse ID 1001 or an existing email: clear duplicate error. Register staff in China Eastern: no permissions. New agent has no airline assignment. |
-| 4 | Login and home | Select the correct role and enter email/password. Wrong password or wrong role: inline error. Success: role-specific overview with nav, user card and KPI tiles. Staff uses an email username. |
+| 3 | Registration | Create a full customer; missing/invalid dates/passwords are rejected inline. Register an agent with a positive agent ID. An existing email is rejected; a different email may use ID 1001 because the professor ER keys agents by email. Register staff in China Eastern: no permissions. New agent has no airline assignment. |
+| 4 | Login and home | Select the correct role; customers enter email/password, agents also enter agent ID, and staff enter username/password. Wrong password or wrong role: inline error. Success: role-specific overview with nav, user card and KPI tiles. Staff usernames need not be email addresses. |
 | 5 | Customer flights | Login alice@example.com. Default Upcoming; switch Past and All reservations. Filter source/destination by city/airport and both date bounds. Other customers' tickets are absent. |
-| 6 | Customer purchase | Search and select MU101; confirm. A new ticket and purchases row appear together and My flights shows confirmation. Attempt MU103 after its last seat is taken: sold-out error. Past/cancelled flights cannot be bought. Changing hidden customer/price/agent values cannot alter server identity or fare. |
+| 6 | Customer purchase | Search and select MU101; confirm. A new owned ticket and date-only ticket_purchase row appear together and My flights shows confirmation. Attempt MU103 after its last seat is taken: sold-out error. Past/cancelled flights cannot be bought. Changing hidden customer/price/agent values cannot alter server identity or fare. |
 | 7 | Customer spending | Past-year total and six-month bar chart appear. Select an inclusive date range or one month; both total and chart update. Missing months are zero-filled. Missing/reversed bounds are rejected. |
 | 8 | Customer logout | Log out via sidebar. Goodbye page appears, with home/sign-in links. A protected URL now redirects to login. |
-| 9 | Agent flights | Login agent@example.com. View upcoming/past/all assisted bookings and filters. Other agents' sales remain absent. |
-| 10 | Agent purchase | Buy MU101 for bob@example.com: booking_agent_id=1001 is recorded. Unknown customer fails. Buying WP101 fails with 403. Login newagent@example.com: all airlines fail until an Admin assigns this account. |
+| 9 | Agent flights | Login agent@example.com with ID 1001. View upcoming/past/all assisted bookings and filters. Other agents' sales remain absent. |
+| 10 | Agent purchase | Buy MU101 for bob@example.com: agent@example.com is recorded as the assisting agent email (its displayed ID is 1001). Unknown customer fails. Buying WP101 fails with 403. Login newagent@example.com with ID 1003: all airlines fail until an Admin assigns this account. |
 | 11 | Agent search | Agent can search the public schedule from sidebar, including unassigned airlines. Purchase still enforces the assignment independently. |
 | 12 | Commission | Past 30 UTC dates: total commission, average per sold ticket and count. Custom range updates all three. Commission is 10% per assisted ticket, rounded to cents; empty periods show zero average. |
 | 13 | Top customers | Agent top-five ticket counts (six months) and top-five commission (year) each have a bar chart and a matching table. |
@@ -49,8 +49,17 @@ All anonymous protected GETs redirect to login. Missing/invalid CSRF yields 400.
 ## Transaction and display checks
 
 - Submit two concurrent purchases for MU103's one remaining seat: exactly one succeeds; sold count becomes 2, with no orphan tickets.
-- Simulate failure of the purchases INSERT after ticket INSERT: the transaction removes the ticket too. AUTO_INCREMENT gaps are acceptable.
+- Simulate failure of the ticket_purchase INSERT after ticket INSERT: the transaction removes the ticket too. AUTO_INCREMENT gaps are acceptable.
 - Under the original fixture, China Eastern has 30 purchased tickets with gross revenue **19,985.00**, direct **7,565.00**, assisted **12,420.00**. Agent 1001 has 19 purchases and total commission **1,242.00** over an all-history range.
 - SQL injection strings in search/login/grant fields remain data. HTML script strings in an airport city are escaped in the directory.
 - Narrow the viewport below 900px: sidebar becomes a top menu. Tables scroll within their cards; forms and grids reflow on phones. Toggle navigation and dismiss toasts using keyboard-accessible buttons.
 - Chart.js uses the specified CDN. If offline, complete tables still show every report value, with an unavailable-chart message instead of a blank report.
+
+## Professor Project 1 additions
+
+- Agent login fails when any of email, password or agent ID is missing/incorrect.
+- Register two different agent emails with ID 1001. Assign only the intended email and verify each agent sees only their own sales and commission; numeric ID never confers another email's access.
+- Register a staff account with a plain username such as `plain_staff`; login succeeds without an email-shaped username, and no permissions are granted at registration.
+- Public status accepts `airline=China Eastern` and `number=MU200` without a date, showing the in-progress flight. The optional arrival/departure date lookup still works.
+- Staff Sales reports contains Flight status breakdown. Across an all-history window China Eastern has 12 flights, including 1 Delayed; the other airline is excluded.
+- Compare schema.sql with reference/part2_v1_derived.sql: all ten original table definitions match except the documented ticket ID AUTO_INCREMENT allocator. There are 12 core foreign keys and 1 reporting-extension foreign key.

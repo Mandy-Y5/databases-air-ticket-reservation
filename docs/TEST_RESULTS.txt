@@ -1,37 +1,47 @@
-Waypoint / Databases CSCI-SHU 213 / Project Part 3
+Waypoint / Professor Project 1 v1 alignment
 Verification date: 2026-10-21 (Asia/Shanghai)
 
-Actual database engines used:
-- MySQL 8.0.46 (Homebrew), newly initialized isolated data directory, local socket, networking disabled.
-- MariaDB 10.4.28 (XAMPP), newly initialized isolated data directory, local socket, networking disabled.
-- No SQLite or database mocks were used for this revision.
+Sources: actual professor Project_1.pdf and part 1_solution_v1.pdf, both read/visually checked.
+Core schema: prior final v1 relational conversion; ten tables and 12 original foreign keys.
+Documented additions: ticket_id AUTO_INCREMENT allocation and date-only ticket_purchase for Part 3 reporting.
+No unsupported UNIQUE constraint on booking_agent_ID; actual FK/identity is email.
+A separate professor-authored Part 2 SQL solution was not retrieved or claimed as verified.
 
-MySQL full regression suite:
-..............................                                           [100%]
-30 passed in 6.64s
+MySQL 8.0.46 full suite:
+..................................                                       [100%]
+34 passed in 7.18s
 
-MariaDB full regression suite:
-..............................                                           [100%]
-30 passed in 6.09s
+MariaDB 10.4.28 full suite:
+..................................                                       [100%]
+34 passed in 6.41s
 
-Additional executed checks:
-- schema.sql and seed.sql executed on both engines.
-- Exact application table count: 11.
-- Fixture counts: 2 airlines, 5 airports, 6 airplanes, 24 flights, 6 customers, 3 agents, 6 staff and 60 purchases.
-- Python source compilation passed.
-- All application SQL is static and all request values are bound through PyMySQL cursor.execute(sql, params).
-- check-db on the live MySQL demo found no orphan tickets or overbooked flights.
-- Public localhost homepage returned HTTP 200.
-- Browser: public landing, three role logins/homepages, mobile navigation expansion, spending bar chart and revenue doughnut charts.
-- Chart.js rendered successfully from its pinned CDN in the actual browser.
-- Browser captures in docs/images are from a narrow viewport. Automated page tests do not constitute screenshot testing at every viewport or in every browser.
+Regression scope:
+- All existing public/customer/agent/staff pages, permissions, queries and charts.
+- Agent login requires email, password and booking_agent_ID; incorrect or missing ID fails.
+- Two agent emails with the same descriptive ID cannot see or buy as each other.
+- Plain staff usernames work, with no permissions on registration.
+- Public airline/flight status lookup works without a date; date lookup retained.
+- Staff status counts are scoped to own airline and departure-date period.
+- Core schema text matches the earlier final v1 conversion except the documented allocator.
+- Actual MySQL metadata verifies 13 total FKs (12 core plus reporting date FK), no agent-ID UNIQUE index.
+- Last-seat concurrency and write-failure rollback still pass.
+- SQL injection/XSS and forged own-airline/permission requests still denied.
 
-Known fixture totals (all purchase dates, China Eastern only):
-30 tickets; gross USD 19,985.00; direct USD 7,565.00; agent-assisted USD 12,420.00.
-Agent 1001: 19 tickets and USD 1,242.00 commission.
+Live migration verification:
+airline: 2 rows match exactly after mapping.
+airport: 5 rows match exactly after mapping.
+airplane: 6 rows match exactly after mapping.
+customer: 6 rows match exactly after mapping.
+booking_agent: 3 rows match exactly after mapping.
+airline_staff: 6 rows match exactly after mapping.
+permission: 6 rows match exactly after mapping.
+assignments: 2 rows match exactly after mapping.
+flight: 24 rows match exactly after mapping.
+ownership_dates: 60 rows match exactly after mapping.
+Source retained, no date or amount invented; every ticket ID, owner, agent, date, flight and price preserved.
 
-All 27 requested use cases are represented in USE_CASES.md and MANUAL_TESTS.md.
-The current schema is the latest user-supplied schema. No separate professor-authored Part 2 SQL retrieval is claimed.
-No live payments, external airline inventory or public internet deployment was performed.
+The source database and a SQL backup were retained; live switchover used an independent v1 target and a fresh session secret.
+Browser: actual three-credential agent form and successful sign-in, with prior booking/commission totals preserved.
+MySQL check-db: no missing purchase-date records or overbooked flights.
 
-Download package smoke test: ZIP CRCs and SHA256 manifest verified; extracted package initialized/seeded on a separate MySQL 8 database, passed check-db and served all public/auth forms successfully.
+The migration adapter was also rerun against a fresh isolated MySQL target with an explicitly read-only source transaction; all expected counts copied and check-db passed. A nonempty target was refused without altering records.

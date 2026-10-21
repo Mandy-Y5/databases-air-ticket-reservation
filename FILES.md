@@ -24,16 +24,22 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `db.py` | Per-request PyMySQL connection, cursor.execute(sql, params), row helpers and transactions. |
 | `docs/CONTRIBUTIONS.md` | Truthful individual/AI-assistance statement without invented teammate work. |
 | `docs/SCHEMA_AND_CONVENTIONS.md` | Exact schema provenance, concurrency, authorization, dates, commissions and practical boundaries. |
+| `docs/TEACHER_ALIGNMENT.md` | Exact professor-reference comparison, justified extensions and data-preserving migration steps. |
 | `docs/TEST_RESULTS.txt` | Final executed MySQL and MariaDB regression logs and browser-check scope. |
+| `docs/images/agent-login-mobile.png` | Actual in-app browser capture of the agent-login page at a narrow viewport. |
 | `docs/images/agent-mobile.png` | Actual in-app browser capture of the agent page at a narrow viewport. |
 | `docs/images/customer-mobile.png` | Actual in-app browser capture of the customer page at a narrow viewport. |
 | `docs/images/home-mobile.png` | Actual in-app browser capture of the home page at a narrow viewport. |
 | `docs/images/revenue-mobile.png` | Actual in-app browser capture of the revenue page at a narrow viewport. |
 | `docs/images/spending-mobile.png` | Actual in-app browser capture of the spending page at a narrow viewport. |
 | `docs/images/staff-mobile.png` | Actual in-app browser capture of the staff page at a narrow viewport. |
+| `migrate_legacy.py` | Read-only-source, transactional copy adapter from the preceding pasted schema into an initialized empty v1 target. |
 | `queries.py` | Static executable parameterized SQL catalog for every user-facing component. |
+| `reference/Professor_Part1_v1.pdf` | Actual professor v1 ER diagram, visually inspected. |
+| `reference/Project_1.pdf` | Original professor written Project 1 requirements. |
+| `reference/part2_v1_derived.sql` | Prior final relational conversion of v1; derived artifact rather than professor-authored Part 2 SQL. |
 | `requirements.txt` | Flask, PyMySQL with MySQL 8 authentication support, dateutil, Gunicorn and pytest. |
-| `schema.sql` | Complete exact 11-table MySQL schema, foreign keys, CHECKs and indexes. No data deletion. |
+| `schema.sql` | Ten professor-v1-derived core tables plus a date-only Part 3 reporting extension; original PK/FK mapping preserved. No data deletion. |
 | `seed.sql` | Portable rolling-date fixture: 2 airlines, 5 airports, 6 airplanes, 24 flights, 6 customers, 3 agents, 6 staff and 60 purchases. |
 | `services.py` | Validation, UTC date windows, shared role dashboards, ticket lists, atomic purchases and Decimal report shaping. |
 | `start.bat` | Windows equivalent launcher with dependency setup and database check. |
@@ -78,10 +84,10 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `templates/top_destinations.html` | Staff destination ranking page specialization of analytics. |
 | `tests/conftest.py` | Real-MySQL fixtures guarded by a dedicated waypoint_test database-name prefix; seed reset and CSRF/login helpers. |
 | `tests/reset_schema.sql` | DROP/reset statements exclusively for the explicitly guarded disposable test database. |
-| `tests/test_waypoint.py` | Thirty cases covering schema, auth, every role page, authorization, SQL reports, concurrency and rollback. |
+| `tests/test_waypoint.py` | Thirty-four cases covering schema, auth, every role page, authorization, SQL reports, concurrency and rollback. |
 
 ## Generated local state (not delivered)
 
 `instance/session-secret` is the automatically generated local session signing secret if SECRET_KEY is not set. MySQL data directories, live credentials, .env files, virtual environments, pytest caches and Python bytecode are excluded. Application data lives in the externally configured MySQL database, not in the source folder.
 
-No professor Part 2 SQL retrieval is implied by these filenames; this revision implements the exact latest user-supplied schema. All three role backends use the same static query catalog and transaction helper.
+No professor Part 2 SQL retrieval is implied by these filenames; this revision implements the professor Part 1 v1 mapping with an explicitly identified date extension. All three role backends use the same static query catalog and transaction helper.
