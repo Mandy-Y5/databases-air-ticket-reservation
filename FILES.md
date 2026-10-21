@@ -22,11 +22,19 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `cli.py` | Non-destructive empty-schema initialization, seed import and reservation consistency checks. |
 | `config.py` | Environment-backed MySQL credentials, signed-cookie/session settings and request limits. |
 | `db.py` | Per-request PyMySQL connection, cursor.execute(sql, params), row helpers and transactions. |
+| `docs/ACCEPTANCE_RESULTS_ZH.md` | Actual three-role browser acceptance results, independent SQL cross-checks and unchanged original data evidence. |
+| `docs/ACCEPTANCE_STUDY_GUIDE_ZH.pdf` | Rendered and visually checked 13-page Chinese acceptance/demo/code-review booklet with browser screenshots. |
+| `docs/CODE_QA_ZH.md` | 28 likely code questions with source-specific Chinese answers and English one-sentence summaries. |
 | `docs/CONTRIBUTIONS.md` | Truthful individual/AI-assistance statement without invented teammate work. |
+| `docs/DEMO_GUIDE_ZH.md` | Complete Chinese rehearsal script, test accounts, negative cases, setup and recovery guidance. |
 | `docs/PROJECT3_CHECKLIST.md` | Page-by-page Project 3 requirement/hand-in mapping, final fixes, evidence and explicitly retained uncertainties. |
 | `docs/SCHEMA_AND_CONVENTIONS.md` | Exact schema provenance, concurrency, authorization, dates, commissions and practical boundaries. |
 | `docs/TEACHER_ALIGNMENT.md` | Exact professor-reference comparison, justified extensions and data-preserving migration steps. |
 | `docs/TEST_RESULTS.txt` | Final executed MySQL and MariaDB regression logs and browser-check scope. |
+| `docs/images/acceptance-agent.png` | Actual browser evidence of agent commission increasing by 69.50. |
+| `docs/images/acceptance-customer.png` | Actual browser evidence of customer purchase ticket 61. |
+| `docs/images/acceptance-linked-booking.png` | Actual browser evidence of the new customer viewing the new agent-assisted booking. |
+| `docs/images/acceptance-staff.png` | Actual browser evidence of staff sales report after the first two new tickets. |
 | `docs/images/agent-login-mobile.png` | Actual in-app browser capture of the agent-login page at a narrow viewport. |
 | `docs/images/agent-mobile.png` | Actual in-app browser capture of the agent page at a narrow viewport. |
 | `docs/images/create-flight-upcoming.png` | Actual browser screenshot of the create-flight form and new upcoming schedule. |

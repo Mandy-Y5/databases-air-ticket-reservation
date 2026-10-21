@@ -49,3 +49,13 @@ Final Project 3 regression additions:
 Browser: default operations has Upcoming active and 3 departures, no MU200;
 create page shows MU101/MU102/MU103 under the form. Screenshot saved in docs/images.
 No live reservation data was edited for these checks; mutations occur only in the guarded test database.
+
+Additional browser acceptance and SQL cross-check (2026-10-21):
+See ACCEPTANCE_RESULTS_ZH.md for all three role flows and registration/grant/booking linkage.
+Separate acceptance database: initial 60 tickets -> final 63; all ownership/date/revenue increments verified.
+Main demo and original submission databases remain 60 and 6 tickets.
+MySQL full regression rerun after browser acceptance:
+.......................................                                  [100%]
+39 passed in 7.96s
+
+No application source modifications were required during this acceptance exercise.

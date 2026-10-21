@@ -202,3 +202,12 @@ Do not run the original create/insert scripts on an existing live database: thei
 See docs/PROJECT3_CHECKLIST.md for the page-by-page requirements review, delivered documents, known source-data limitations and demonstration checklist. Employee Flight operations now opens Upcoming by default for the next 30 UTC calendar days, excluding already-departed flights. Explicit Schedule, In the air and Past flights views remain available. The create-flight form shows the same own-airline upcoming window below it, including on validation errors. A successful create returns to the upcoming schedule, and the new row also appears when reopening the form if its departure is in that window.
 
 Latest verification: 39 tests passed on MySQL 8.0.46 and 39 on MariaDB 10.4.28, including the two requirements regressions and all previous original-data/authorization/transaction tests. Browser captures include docs/images/create-flight-upcoming.png.
+
+## Chinese demonstration and code review materials
+
+- docs/ACCEPTANCE_STUDY_GUIDE_ZH.pdf: 13-page printable booklet combining the actual acceptance results, complete demonstration script, 28 code questions with Chinese answers/English summaries, and screenshots.
+- docs/ACCEPTANCE_RESULTS_ZH.md: browser and SQL evidence from an independent acceptance database; original live databases preserved.
+- docs/DEMO_GUIDE_ZH.md: step-by-step rehearsal for all three roles, including negative cases and cross-role updates.
+- docs/CODE_QA_ZH.md: explanations tied to actual source functions, with explicit limitations rather than invented capabilities.
+
+The acceptance run created 3 fictional accounts, a plane, an airport, a flight and 3 tickets only in its independent database. These mutable run results are not part of seed-demo; use a new empty database for a repeatable fresh rehearsal. The application source is unchanged from the preceding verified functional revision.
