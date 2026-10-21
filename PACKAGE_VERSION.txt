@@ -1,0 +1,7 @@
+AirTicket / CSCI-SHU 213 / Part 3
+Prepared: 2026-10-21 (Asia/Shanghai)
+Current baseline: professor Part 1 v1 ER + prior final v1-derived Part 2 conversion.
+Professor-authored Part 2 SQL: not retrieved; future adaptation may be necessary.
+Scope: all required public/customer/agent/staff use cases implemented against current baseline.
+Runtime: Python 3.10+, Flask; SQLite demo; MySQL/MariaDB course mode.
+Verification: see docs/test-results.txt and docs/TESTING_AND_DEMO.md.

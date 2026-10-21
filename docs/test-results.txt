@@ -1,0 +1,21 @@
+Executed 2026-10-21 (Asia/Shanghai)
+Python 3.13 (development environment); source targets Python >=3.10.
+Database engines: SQLite bundled with Python; XAMPP MariaDB 10.4.28.
+
+SQLite full suite:
+...........................                                              [100%]
+27 passed in 6.51s
+
+MariaDB full suite (new isolated data directory, skip-networking, random test database per fixture):
+...........................                                              [100%]
+27 passed in 13.54s
+
+Additional checks:
+- Python source compiles successfully.
+- All ten original table definitions preserved byte-for-byte from the earlier final v1 conversion.
+- All 12 original foreign keys preserved.
+- Actual professor v1 ER diagram visually inspected.
+- Localhost HTTP homepage returned 200.
+- Browser: homepage, customer login/workspace, monthly spending chart, narrow viewport.
+- Professor-authored Part 2 SQL was not available; compatibility with it is not claimed.
+- MySQL 8 was not directly tested; MariaDB was.
