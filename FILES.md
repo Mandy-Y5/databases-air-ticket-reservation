@@ -24,7 +24,9 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `db.py` | Per-request PyMySQL connection, cursor.execute(sql, params), row helpers and transactions. |
 | `docs/ACCEPTANCE_RESULTS_ZH.md` | Actual three-role browser acceptance results, independent SQL cross-checks and unchanged original data evidence. |
 | `docs/ACCEPTANCE_STUDY_GUIDE_ZH.pdf` | Rendered and visually checked 13-page Chinese acceptance/demo/code-review booklet with browser screenshots. |
+| `docs/BUG_AUDIT_20261126.md` | Reproduced date-boundary defects, fixes and 44-test MySQL/MariaDB evidence. |
 | `docs/CODE_QA_ZH.md` | 28 likely code questions with source-specific Chinese answers and English one-sentence summaries. |
+| `docs/COLLABORATION_ZH.md` | Private GitHub collaborator access, independent teammate setup, branch/PR workflow and proposed honest team plan. |
 | `docs/CONTRIBUTIONS.md` | Truthful individual/AI-assistance statement without invented teammate work. |
 | `docs/DEMO_GUIDE_ZH.md` | Complete Chinese rehearsal script, test accounts, negative cases, setup and recovery guidance. |
 | `docs/PROJECT3_CHECKLIST.md` | Page-by-page Project 3 requirement/hand-in mapping, final fixes, evidence and explicitly retained uncertainties. |
@@ -102,7 +104,7 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `templates/top_destinations.html` | Staff destination ranking page specialization of analytics. |
 | `tests/conftest.py` | Real-MySQL fixtures guarded by a dedicated waypoint_test database-name prefix; seed reset and CSRF/login helpers. |
 | `tests/reset_schema.sql` | DROP/reset statements exclusively for the explicitly guarded disposable test database. |
-| `tests/test_waypoint.py` | Thirty-nine cases covering schema, auth, every role page, authorization, SQL reports, concurrency and rollback. |
+| `tests/test_waypoint.py` | Forty-four cases covering schema, auth, every role page, authorization, SQL reports, concurrency and rollback. |
 
 ## Generated local state (not delivered)
 

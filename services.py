@@ -32,8 +32,13 @@ def integer(name,maximum=2147483647):
     if not 0<v<=maximum:raise InputError(name,'Enter a whole number between 1 and '+str(maximum)+'.')
     return v
 
+def parse_date(value):
+    d=datetime.strptime(value,'%Y-%m-%d').date()
+    if d.year<1000:raise ValueError('Date is outside the MySQL DATE domain.')
+    return d
+
 def date_value(name,future=False):
-    try:d=datetime.strptime(field(name),'%Y-%m-%d').date()
+    try:d=parse_date(field(name))
     except ValueError:raise InputError(name,'Choose a valid date.')
     if future and d<=today():raise InputError(name,'Choose a future date.')
     if not future and d>=today():raise InputError(name,'Choose a date in the past.')
@@ -52,13 +57,14 @@ def price_value():
 def date_range(default_start,default_end):
     s=request.args.get('start','');e=request.args.get('end','');month=request.args.get('month','')
     if month and not s and not e:
-        try:start=datetime.strptime(month,'%Y-%m').date()
-        except ValueError:raise InputError('month','Choose a valid month.')
-        return start,start+relativedelta(months=1),True
+        try:
+            start=parse_date(month+'-01');end=start+relativedelta(months=1)
+        except (ValueError,OverflowError):raise InputError('month','Choose a month from 1000-01 through 9999-11.')
+        return start,end,True
     if bool(s)!=bool(e):raise InputError('start','Choose both a start date and an end date.')
     if not s:return default_start,default_end,False
-    try:start=datetime.strptime(s,'%Y-%m-%d').date();end=datetime.strptime(e,'%Y-%m-%d').date()+timedelta(days=1)
-    except ValueError:raise InputError('start','Choose valid dates.')
+    try:start=parse_date(s);end=parse_date(e)+timedelta(days=1)
+    except (ValueError,OverflowError):raise InputError('start','Choose valid dates from year 1000, with the end before 9999-12-31.')
     if end<=start or (end-start).days>3660:raise InputError('end','Use an ordered date range of no more than ten years.')
     return start,end,True
 
@@ -75,7 +81,9 @@ def buckets(rows,start,end,metric):
     for r in rows:data[r['purchase_date'].strftime('%Y-%m')]+=1 if metric=='count' else Decimal(str(r[metric]))
     result=[];cursor=start.replace(day=1)
     while cursor<end:
-        label=cursor.strftime('%Y-%m');result.append({'name':label,'value':float(data[label])});cursor+=relativedelta(months=1)
+        label=cursor.strftime('%Y-%m');result.append({'name':label,'value':float(data[label])})
+        if cursor.year==9999 and cursor.month==12:break
+        cursor+=relativedelta(months=1)
     return result
 
 def normalize(rows):return [{'name':r.get('name') or r.get('email'),'value':float(r['value']),'email':r.get('email','')} for r in rows]

@@ -59,3 +59,14 @@ MySQL full regression rerun after browser acceptance:
 39 passed in 7.96s
 
 No application source modifications were required during this acceptance exercise.
+
+Latest date-boundary bug audit - 2026-11-26:
+MySQL 8.0.46:
+............................................                             [100%]
+44 passed in 8.82s
+
+MariaDB 10.4.28:
+............................................                             [100%]
+44 passed in 7.81s
+
+See BUG_AUDIT_20261126.md for the reproduced defects and fixes. Historical 39-case records above remain dated evidence from the earlier acceptance run.

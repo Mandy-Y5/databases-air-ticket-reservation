@@ -211,3 +211,9 @@ Latest verification: 39 tests passed on MySQL 8.0.46 and 39 on MariaDB 10.4.28, 
 - docs/CODE_QA_ZH.md: explanations tied to actual source functions, with explicit limitations rather than invented capabilities.
 
 The acceptance run created 3 fictional accounts, a plane, an airport, a flight and 3 tickets only in its independent database. These mutable run results are not part of seed-demo; use a new empty database for a repeatable fresh rehearsal. The application source is unchanged from the preceding verified functional revision.
+
+## Latest bug audit and team collaboration (2026-11-26)
+
+Date validation now rejects out-of-domain dates and protects maximum-day/month arithmetic and chart iteration, including imported MySQL DATE limits. MySQL 8.0.46 and MariaDB 10.4.28 each passed 44 tests. See docs/BUG_AUDIT_20261126.md for reproduction and results.
+
+For joining the private repository, running a separate local database and sharing work through branches/PRs, see docs/COLLABORATION_ZH.md. A teammate must accept a GitHub collaborator invitation; the localhost link is not a hosted shared application. Actual member names and contributions must be recorded when collaboration starts.

@@ -81,3 +81,9 @@ All anonymous protected GETs redirect to login. Missing/invalid CSRF yields 400.
 - Trigger a validation error: the form error and upcoming list are both retained. Create a valid future flight within the window: after redirect it is visible, and reopening the form includes it.
 - A departure beyond 30 days is excluded from both default lists but can be found with an appropriate date filter. Both regression cases test this in an isolated database.
 - With the original historical Project 2 dataset, the form displays the helpful empty-list message. This is expected; it does not change the original timestamps.
+
+## Date-domain regression (2026-11-26)
+
+- Public search/status: 9999-12-31 and 0001-01-01 show field validation errors, no server exception.
+- Each role report: an overflowing end date or month returns controlled 400; a valid 9999-12-01 to 9999-12-30 range renders an empty result safely.
+- Customer registration: birth date 0001-01-01 is rejected before writing MySQL.

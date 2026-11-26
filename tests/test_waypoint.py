@@ -390,3 +390,30 @@ def test_part3_create_form_lists_next30_own_flights_and_keeps_list_on_error(clie
     assert response.status_code==302
     assert b'MU901' in client.get(response.location).data
     assert b'MU901' in client.get('/staff/flights/new').data
+
+
+def test_public_extreme_dates_give_inline_errors_not_server_errors(client):
+    for date in ['9999-12-31','0001-01-01','not-a-date']:
+        response=client.get('/',query_string={'date':date})
+        assert response.status_code==200 and b'Choose a valid departure date' in response.data
+        response=client.get('/status',query_string={'number':'MU101','date':date})
+        assert response.status_code==200 and b'Choose an airline or an arrival/departure date' in response.data
+
+
+@pytest.mark.parametrize('role,identity,path',[
+    ('customer','alice@example.com','/customer/spending'),
+    ('agent','agent@example.com','/agent/commission'),
+    ('staff','admin@ce.example','/staff/reports')])
+def test_report_date_domain_and_overflow(role,identity,path,client):
+    login(client,role,identity)
+    for query in [{'start':'2026-01-01','end':'9999-12-31'}, {'month':'9999-12'}, {'month':'0001-01'}]:
+        assert client.get(path,query_string=query).status_code==400
+    # A valid last-year window must render without overflowing the chart iterator.
+    assert client.get(path,query_string={'start':'9999-12-01','end':'9999-12-30'}).status_code==200
+
+
+def test_customer_birth_date_below_mysql_domain_is_rejected(client,app):
+    data=customer_fields();data['date_of_birth']='0001-01-01'
+    response=post(client,'/auth/register',data)
+    assert response.status_code==400 and b'Choose a valid date' in response.data
+    with app.app_context():assert not one(Q['customer_user'],{'identity':data['email']})
