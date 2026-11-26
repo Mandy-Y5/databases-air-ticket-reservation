@@ -1,6 +1,6 @@
 # Project 3 final requirements review
 
-Reviewed 2026-10-21 against the supplied original reference/Project_3.pdf, current code and regression evidence. This is an implementation review, not a promise of a course grade or verification of undisclosed instructor tests.
+Updated 2026-11-26 against the supplied original reference/Project_3.pdf, current code and regression evidence. This is an implementation review, not a promise of a course grade or verification of undisclosed instructor tests.
 
 ## Required features
 
@@ -30,7 +30,7 @@ Reviewed 2026-10-21 against the supplied original reference/Project_3.pdf, curre
 | 5 | Admin grants same-airline permissions; initial Admin; new staff unprivileged | staff.permissions; initial demo/original seed grants; fresh-session permission tests |
 | 6 | Admin assigns registered agents to own airline; unassigned agents cannot buy | staff.agent_access; assignment rechecked during transaction |
 | 6 | Staff logout | Shared session-clear flow |
-| 7 | Server-side role/permission/session checks and SQL injection prevention | decorators and load_identity; static SQL with cursor.execute(sql, params), no request SQL concatenation; negative tests |
+| 7 | Server-side role/permission/session checks and SQL injection prevention | decorators and load_identity; static SQL with SQL-level server PREPARE / EXECUTE USING and driver-bound values, no request SQL concatenation; negative tests |
 | 7 | Usable web application; local host at demo or remote hosting | Flask/MySQL localhost, responsive UI; local demo route satisfies allowed option |
 
 ## Required hand-in materials (pages 8-9)
@@ -46,9 +46,9 @@ Reviewed 2026-10-21 against the supplied original reference/Project_3.pdf, curre
 
 ## Schema and data provenance
 
-The ten core CREATE TABLE definitions match the supplied full-mark student Project 2 DDL, apart from ticket AUTO_INCREMENT. The professor Project 1 text and actual v1 ER also support this mapping. The separate professor-authored Part 2 SQL has not been independently retrieved; full-mark student work is not mislabeled as official instructor SQL. The only reporting extension is ticket_purchase; NULL dates explicitly preserve missing original information. See TEACHER_ALIGNMENT.md.
+The authoritative professor Part 2 answer is now supplied and normalized in reference/Professor_Part2_Official.sql. The current eleven core table names, column lists, PKs and FKs match that answer, including integer flight numbers and separate purchases. Small compatibility differences, identity/legacy mapping tables and migration are fully documented in OFFICIAL_SCHEMA_ALIGNMENT.md. This resolves the prior missing-official-DDL uncertainty, without claiming byte-identical types/encoding.
 
-The original six tickets have no recorded purchase dates. They appear in ticket lists/manifests and count toward capacity; purchase-date reports exclude them. Their five original flights are historical on the review date. Use seed-demo in a separate database for a complete interactive demo of future buying and month/year reports; new purchases record their real UTC date. No original timestamp/status/password hash or unknown purchase date is silently fabricated.
+Original six purchases retain NULL unknown dates and historical flights. Both the old 60-sale demo and 6-sale original data were copied to independent official-schema targets and compared row-for-row after explicit flight-number conversion. Fresh rolling seed data supports current future-flight demonstrations. No original credentials, monetary cents or historical dates were silently changed.
 
 ## Explicit interpretations, not guaranteed instructor test conventions
 
@@ -60,6 +60,8 @@ The original six tickets have no recorded purchase dates. They appear in ticket 
 
 ## Final verification
 
-39 tests passed on MySQL 8.0.46 and 39 on MariaDB 10.4.28. Coverage includes original query results and SHA-256 logins, all role pages, defaults and date windows, own-airline permissions, unassigned agents, forged input, SQL parameter binding, last-seat concurrency and atomic rollback. Actual browser review verified the fixed default and create-flight list. Logs: TEST_RESULTS.txt; screenshot: images/create-flight-upcoming.png.
+54 tests passed on MySQL 8.0.46 and 54 on MariaDB 10.4.28. Coverage includes original query results and SHA-256 logins, all role pages, defaults and date windows, own-airline permissions, unassigned agents, forged input, SQL parameter binding, last-seat concurrency and atomic rollback. Actual browser review verified the fixed default and create-flight list. Logs: TEST_RESULTS.txt; current screenshots: images/official-customer.png, official-agent.png and official-staff.png.
 
-The two explicit default-view discrepancies found in the preceding review are resolved. The source-data limitations, instructor-SQL provenance and ambiguous aggregation conventions above remain disclosed; passing tests does not resolve those external uncertainties.
+The two explicit default-view discrepancies found in the preceding review are resolved. The source-data limitations, documented small compatibility modifications and ambiguous aggregation conventions above remain disclosed; passing tests does not resolve those external uncertainties.
+
+The prepared-statement requirement now uses actual server SQL PREPARE, not merely PyMySQL client interpolation. New tests cover precreated unsold ticket inventory, duplicate numeric agent IDs and explicit disambiguation, unchanged official composite keys, migration collisions/truncation and real preparation counters. No new required role feature was found missing in this review; instructor test definitions, course policy, actual team work records and oral demonstration remain external assessment factors.

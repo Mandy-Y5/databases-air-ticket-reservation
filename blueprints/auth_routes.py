@@ -42,7 +42,7 @@ def register():
             if not 8<=len(password)<=128:raise InputError('password','Use a password of 8 to 128 characters.')
             data['password']=hash_password(password)
             if role=='customer':
-                for key,size in [('name',100),('building_number',20),('street',100),('city',100),('state',100),('phone_number',30),('passport_number',30),('passport_country',100)]:data[key]=field(key,maxlen=size)
+                for key,size in [('name',50),('building_number',30),('street',30),('city',30),('state',30),('phone_number',30),('passport_number',30),('passport_country',50)]:data[key]=field(key,maxlen=size)
                 data['date_of_birth']=date_value('date_of_birth');data['passport_expiration']=date_value('passport_expiration',future=True)
             elif role=='agent':data['booking_agent_id']=integer('booking_agent_id')
             else:

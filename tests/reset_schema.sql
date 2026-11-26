@@ -1,4 +1,7 @@
--- Test-only schema reset. conftest.py requires DB_NAME to start with waypoint_test.
+-- Guarded by conftest: only a waypoint_test-prefixed database may be reset.
+DROP VIEW IF EXISTS purchase_details;
+DROP TABLE IF EXISTS purchase_agent_identity;
+DROP TABLE IF EXISTS legacy_flight_number;
 DROP TABLE IF EXISTS ticket_purchase;
 DROP TABLE IF EXISTS purchases;
 DROP TABLE IF EXISTS ticket;

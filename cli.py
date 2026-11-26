@@ -14,7 +14,7 @@ def register_cli(app):
     def init_db():
         """Create tables in a NEW empty configured database. Never drops tables."""
         execute_script(Path(app.root_path)/'schema.sql')
-        click.echo('Schema initialized. Run seed-demo once to add fictional data.')
+        click.echo('Official schema initialized. Choose seed-demo or seed-project2 once, or migrate into this empty target.')
 
     @app.cli.command('seed-demo')
     def seed_demo():
@@ -32,18 +32,36 @@ def register_cli(app):
         except ValueError as exc:raise click.ClickException(str(exc)) from exc
         click.echo('Original Project 2 imported: '+str(counts)+'. Purchase dates remain unknown.')
 
+    @app.cli.command('link-purchase-agent')
+    @click.option('--ticket-id',required=True,type=int)
+    @click.option('--customer',required=True)
+    @click.option('--agent-email',required=True)
+    def link_purchase_agent(ticket_id,customer,agent_email):
+        """Resolve an imported ambiguous numeric agent ID using verified ownership."""
+        from db import one,transaction
+        with transaction():
+            purchase=one('SELECT booking_agent_id FROM purchases WHERE ticket_id=%(ticket)s AND customer_email=%(customer)s FOR UPDATE',{'ticket':ticket_id,'customer':customer})
+            agent=one('SELECT booking_agent_id FROM booking_agent WHERE email=%(email)s',{'email':agent_email})
+            if not purchase or not agent or purchase['booking_agent_id'] is None or purchase['booking_agent_id']!=agent['booking_agent_id']:
+                raise click.ClickException('Purchase and agent must exist and have the same non-NULL numeric ID.')
+            execute("INSERT INTO purchase_agent_identity VALUES(%(ticket)s,%(customer)s,%(email)s) ON DUPLICATE KEY UPDATE agent_email=%(email)s",{'ticket':ticket_id,'customer':customer,'email':agent_email})
+        click.echo('Explicit purchase-agent identity linked; verify check-db.')
+
     @app.cli.command('check-db')
     def check_db():
-        """Verify connectivity and reservation consistency without changing data."""
+        """Verify official purchase integrity; unsold ticket inventory is valid."""
         from db import one
         try:
             version=one('SELECT VERSION() AS version')['version']
-            orphans=one('SELECT COUNT(*) AS n FROM ticket t LEFT JOIN ticket_purchase p ON p.ticket_id=t.ticket_id WHERE p.ticket_id IS NULL')['n']
+            ambiguous=one('SELECT COUNT(*) AS n FROM purchase_details WHERE booking_agent_id IS NOT NULL AND booking_agent_email IS NULL')['n']
+            shared=execute('SELECT ticket_id FROM purchases GROUP BY ticket_id HAVING COUNT(*)>1')
             overbooked=execute("""SELECT f.airline_name,f.flight_num FROM flight f
-                JOIN airplane a ON a.airline_name=f.airline_name AND a.id=f.airplane_id
+                JOIN airplane a ON a.airline_name=f.airline_name AND a.airplane_id=f.airplane_id
                 JOIN ticket t ON t.airline_name=f.airline_name AND t.flight_num=f.flight_num
-                GROUP BY f.airline_name,f.flight_num,a.seats HAVING COUNT(*)>a.seats""")
+                JOIN purchases p ON p.ticket_id=t.ticket_id
+                GROUP BY f.airline_name,f.flight_num,a.seats HAVING COUNT(DISTINCT t.ticket_id)>a.seats""")
         except Exception as exc:
-            raise click.ClickException('Cannot read the Waypoint schema. Start MySQL, export DB credentials and follow README initialization steps.') from exc
-        if orphans or overbooked:raise click.ClickException('Data check failed: orphan tickets or overbooked flights were found.')
-        click.echo('Database ready: '+version+'. No orphan tickets or overbooked flights.')
+            raise click.ClickException('Cannot read the official Waypoint schema. Check DB settings and initialize or migrate a new target using README.') from exc
+        if ambiguous:raise click.ClickException('Imported agent identity is ambiguous or inconsistent. Resolve with link-purchase-agent before serving agent reports.')
+        if shared or overbooked:raise click.ClickException('Multiple owners for one ticket or overbooked flights were found.')
+        click.echo('Database ready: '+version+'. Purchase identities and sold-seat capacity verified. Unsold tickets are valid.')

@@ -22,7 +22,7 @@ def field(name,label=None,maxlen=254,required=True):
     return v
 
 def email(name='email'):
-    v=field(name).lower()
+    v=field(name,maxlen=50).lower()
     if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',v):raise InputError(name,'Enter a valid email address.')
     return v
 
@@ -88,6 +88,17 @@ def buckets(rows,start,end,metric):
 
 def normalize(rows):return [{'name':r.get('name') or r.get('email'),'value':float(r['value']),'email':r.get('email','')} for r in rows]
 
+def flight_key(airline,number):
+    text=str(number).strip()
+    if re.fullmatch(r'[0-9]+',text):
+        value=int(text)
+        if 0<value<=2147483647:return {'airline':airline,'number':value}
+    else:
+        rows=execute(Q['legacy_number'],{'airline':airline,'number':text})
+        if len(rows)==1:return {'airline':rows[0]['airline_name'],'number':rows[0]['flight_num']}
+    raise InputError('number','Enter a valid numeric flight number, or a known migrated flight code.')
+
+
 def ticket_list():
     view=request.args.get('view','upcoming')
     if view not in ('upcoming','past','all'):raise InputError('view','Choose Upcoming, Past or All.')
@@ -96,7 +107,7 @@ def ticket_list():
     return render_template('my_flights.html',title='My flights',subtitle='Every reservation, one clear view.',rows=rows,view=view)
 
 def purchase_page():
-    airline=request.values.get('airline','');number=request.values.get('number','');p={'airline':airline,'number':number}
+    airline=request.values.get('airline','');number=request.values.get('number','');p=flight_key(airline,number)
     flight=one(Q['flight'],p)
     if not flight:abort(404,'We could not find this flight. Please choose a flight from search results.')
     if request.method=='POST':
@@ -112,9 +123,13 @@ def purchase_page():
                 if g.user['role']=='agent' and not one(Q['agent_assignment'],dict(p,identity=g.user['identity'])):
                     abort(403,'Your agent account has not been assigned to this airline. Ask an airline Admin for access.')
                 if one(Q['count_sold'],p)['sold']>=locked['seats']:raise InputError('purchase','This flight is sold out. Please choose another departure.')
-                ticket_id=execute(Q['insert_ticket'],dict(p,customer=customer,agent_email=g.user['identity'] if g.user['role']=='agent' else None))['lastrowid']
-                execute(Q['insert_purchase'],dict(p,ticket_id=ticket_id,customer=customer,
-                    purchase_date=today()))
+                available=one(Q['available_ticket'],p)
+                ticket_id=available['ticket_id'] if available else execute(Q['insert_ticket'],p)['lastrowid']
+                data=dict(p,ticket_id=ticket_id,customer=customer,purchase_date=today(),
+                    agent_id=g.user.get('booking_agent_id') if g.user['role']=='agent' else None,
+                    agent_email=g.user['identity'] if g.user['role']=='agent' else None)
+                execute(Q['insert_purchase'],data)
+                if data['agent_email']:execute(Q['insert_agent_identity'],data)
             flash('Reservation confirmed. Ticket #'+str(ticket_id)+' is ready in My flights.','success')
             return redirect(url_for(g.user['role']+'.flights'))
         except InputError as error:g.errors[error.field]=str(error)

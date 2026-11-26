@@ -4,7 +4,7 @@ import pymysql
 from flask import Blueprint,abort,flash,g,redirect,render_template,request,url_for
 from auth import login_required,permission_required
 from services import (STATUSES,InputError,field,email,integer,date_time,price_value,now,today,date_range,
-    source_filters,scope,report_params,dashboard_data,sales,total,buckets,normalize)
+    source_filters,scope,report_params,dashboard_data,sales,total,buckets,normalize,flight_key)
 from db import execute,one,transaction
 from queries import Q
 
@@ -31,7 +31,7 @@ def flights():
 @bp.get('/flights/<number>/passengers')
 @login_required('staff')
 def passengers(number):
-    p=dict(scope(),number=number);flight=one(Q['own_flight'],p)
+    p=dict(scope(),**{'number':flight_key(g.user['airline_name'],number)['number']});flight=one(Q['own_flight'],p)
     if not flight:abort(404,'This flight is not part of your airline.')
     return render_template('passengers.html',title='Passenger manifest',subtitle=flight['airline_name']+' / '+number,flight=flight,rows=execute(Q['passengers'],p))
 
@@ -40,12 +40,12 @@ def passengers(number):
 @login_required('staff')
 @permission_required('Operator')
 def status():
-    p=dict(scope(),number=field('number',maxlen=10),status=field('status',maxlen=20))
+    p=dict(scope(),number=flight_key(g.user['airline_name'],field('number',maxlen=50))['number'],status=field('status',maxlen=50))
     if p['status'] not in STATUSES:raise InputError('status','Choose a valid flight status.')
     with transaction():
         if not one(Q['own_flight'],p):abort(404,'This flight is not part of your airline.')
         execute(Q['status_update'],p)
-    flash('Flight '+p['number']+' is now '+p['status']+'.','success')
+    flash('Flight '+str(p['number'])+' is now '+p['status']+'.','success')
     return redirect(url_for('staff.flights'))
 
 
@@ -56,8 +56,8 @@ def create_flight():
     p=scope()
     if request.method=='POST':
         try:
-            p.update(number=field('number',maxlen=10),source=field('source',maxlen=100),destination=field('destination',maxlen=100),
-                departure=date_time('departure'),arrival=date_time('arrival'),price=price_value(),plane=integer('plane'),status=field('status',maxlen=20))
+            p.update(number=integer('number'),source=field('source',maxlen=50),destination=field('destination',maxlen=50),
+                departure=date_time('departure'),arrival=date_time('arrival'),price=price_value(),plane=integer('plane'),status=field('status',maxlen=50))
             if p['departure']<=now():raise InputError('departure','New flights must depart in the future.')
             if p['arrival']<=p['departure']:raise InputError('arrival','Arrival must be later than departure (UTC).')
             if p['source']==p['destination']:raise InputError('destination','Choose a different arrival airport.')
@@ -66,7 +66,7 @@ def create_flight():
             for key in ('source','destination'):
                 if not one(Q['airport'],{'airport':p[key]}):raise InputError(key,'Choose an existing airport.')
             with transaction():execute(Q['create_flight'],p)
-            flash('Flight '+p['number']+' created. Your schedule is up to date.','success')
+            flash('Flight '+str(p['number'])+' created. Your schedule is up to date.','success')
             return redirect(url_for('staff.flights'))
         except InputError as e:g.errors[e.field]=str(e)
         except pymysql.err.IntegrityError:g.errors['number']='That flight number already exists in your airline.'
@@ -95,7 +95,7 @@ def airplanes():
 def airports():
     if request.method=='POST':
         try:
-            p={'name':field('name',maxlen=100).upper(),'city':field('city',maxlen=100)}
+            p={'name':field('name',maxlen=50).upper(),'city':field('city',maxlen=50)}
             with transaction():execute(Q['add_airport'],p)
             flash('Airport added to the shared airport directory.','success')
             return redirect(url_for('staff.airports'))

@@ -21,14 +21,15 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `blueprints/staff.py` | Own-airline schedule/manifests, Admin/Operator management, all staff reports and access grants. |
 | `cli.py` | Non-destructive empty-schema initialization, seed import and reservation consistency checks. |
 | `config.py` | Environment-backed MySQL credentials, signed-cookie/session settings and request limits. |
-| `db.py` | Per-request PyMySQL connection, cursor.execute(sql, params), row helpers and transactions. |
+| `db.py` | Per-request PyMySQL connection, server SQL PREPARE/EXECUTE binding, strict SQL mode, row helpers and explicit transactions. |
 | `docs/ACCEPTANCE_RESULTS_ZH.md` | Actual three-role browser acceptance results, independent SQL cross-checks and unchanged original data evidence. |
-| `docs/ACCEPTANCE_STUDY_GUIDE_ZH.pdf` | Rendered and visually checked 13-page Chinese acceptance/demo/code-review booklet with browser screenshots. |
+| `docs/ACCEPTANCE_STUDY_GUIDE_ZH.pdf` | Rendered and visually checked current Chinese acceptance/demo/code-review booklet with browser screenshots. |
 | `docs/BUG_AUDIT_20261126.md` | Reproduced date-boundary defects, fixes and 44-test MySQL/MariaDB evidence. |
-| `docs/CODE_QA_ZH.md` | 28 likely code questions with source-specific Chinese answers and English one-sentence summaries. |
+| `docs/CODE_QA_ZH.md` | 30 likely code questions with source-specific Chinese answers and English one-sentence summaries. |
 | `docs/COLLABORATION_ZH.md` | Private GitHub collaborator access, independent teammate setup, branch/PR workflow and proposed honest team plan. |
 | `docs/CONTRIBUTIONS.md` | Truthful individual/AI-assistance statement without invented teammate work. |
 | `docs/DEMO_GUIDE_ZH.md` | Complete Chinese rehearsal script, test accounts, negative cases, setup and recovery guidance. |
+| `docs/OFFICIAL_SCHEMA_ALIGNMENT.md` | Exact official core mapping, compatibility differences, server preparation, identity/inventory semantics and migration proof. |
 | `docs/PROJECT3_CHECKLIST.md` | Page-by-page Project 3 requirement/hand-in mapping, final fixes, evidence and explicitly retained uncertainties. |
 | `docs/SCHEMA_AND_CONVENTIONS.md` | Exact schema provenance, concurrency, authorization, dates, commissions and practical boundaries. |
 | `docs/TEACHER_ALIGNMENT.md` | Exact professor-reference comparison, justified extensions and data-preserving migration steps. |
@@ -42,14 +43,18 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `docs/images/create-flight-upcoming.png` | Actual browser screenshot of the create-flight form and new upcoming schedule. |
 | `docs/images/customer-mobile.png` | Actual in-app browser capture of the customer page at a narrow viewport. |
 | `docs/images/home-mobile.png` | Actual in-app browser capture of the home page at a narrow viewport. |
+| `docs/images/official-agent.png` | Current official-schema browser proof of numeric-agent-ID commission after a new sale. |
+| `docs/images/official-customer.png` | Current official-schema browser proof of numeric-flight customer purchase. |
+| `docs/images/official-staff.png` | Current official-schema browser proof of integer-flight creation and Operator update. |
 | `docs/images/project2-original-tickets.png` | Actual browser capture showing original customer reservations and explicitly unknown purchase dates. |
 | `docs/images/revenue-mobile.png` | Actual in-app browser capture of the revenue page at a narrow viewport. |
 | `docs/images/spending-mobile.png` | Actual in-app browser capture of the spending page at a narrow viewport. |
 | `docs/images/staff-mobile.png` | Actual in-app browser capture of the staff page at a narrow viewport. |
-| `migrate_legacy.py` | Read-only-source, transactional copy adapter from the preceding pasted schema into an initialized empty v1 target. |
-| `project2_import.py` | Atomic empty-target importer of the original Project 2 seed; preserves hashes/status/dates and records unknown purchase dates as NULL. |
+| `migrate_legacy.py` | Read-only-source, atomic migration of the preceding v1/pasted schema into a new official target, preserving data and mapping string flight numbers. |
+| `project2_import.py` | Translates the preserved student Project 2 seed into official tables, preserving hashes/status/unknown dates and mapping legacy flight codes. |
 | `queries.py` | Static executable parameterized SQL catalog for every user-facing component. |
 | `reference/Professor_Part1_v1.pdf` | Actual professor v1 ER diagram, visually inspected. |
+| `reference/Professor_Part2_Official.sql` | Normalized complete professor-supplied official Part 2 answer, retaining original types, encoding and keys. |
 | `reference/Project_1.pdf` | Original professor written Project 1 requirements. |
 | `reference/Project_3.pdf` | Original Project 3 requirements used for the final review. |
 | `reference/part2_v1_derived.sql` | Prior final relational conversion of v1; derived artifact rather than professor-authored Part 2 SQL. |
@@ -58,7 +63,7 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `reference/project2_submission/03_queries_results-2.sql` | Unmodified original four queries and recorded results, reproduced by regression tests. |
 | `reference/project2_submission/Project2_Schema-2.pdf` | User-supplied full-mark Project 2 relational diagram, visually reviewed. |
 | `requirements.txt` | Flask, PyMySQL with MySQL 8 authentication support, dateutil, Gunicorn and pytest. |
-| `schema.sql` | Ten professor-v1-derived core tables plus a date-only Part 3 reporting extension; original PK/FK mapping preserved. No data deletion. |
+| `schema.sql` | Eleven official professor core tables, two documented compatibility maps and a read-only purchase identity view; explicit small type/encoding differences. |
 | `seed.sql` | Portable rolling-date fixture: 2 airlines, 5 airports, 6 airplanes, 24 flights, 6 customers, 3 agents, 6 staff and 60 purchases. |
 | `services.py` | Validation, UTC date windows, shared role dashboards, ticket lists, atomic purchases and Decimal report shaping. |
 | `start.bat` | Windows equivalent launcher with dependency setup and database check. |
@@ -104,10 +109,10 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `templates/top_destinations.html` | Staff destination ranking page specialization of analytics. |
 | `tests/conftest.py` | Real-MySQL fixtures guarded by a dedicated waypoint_test database-name prefix; seed reset and CSRF/login helpers. |
 | `tests/reset_schema.sql` | DROP/reset statements exclusively for the explicitly guarded disposable test database. |
-| `tests/test_waypoint.py` | Forty-four cases covering schema, auth, every role page, authorization, SQL reports, concurrency and rollback. |
+| `tests/test_waypoint.py` | Fifty-four cases covering schema, auth, every role page, authorization, SQL reports, concurrency and rollback. |
 
 ## Generated local state (not delivered)
 
 `instance/session-secret` is the automatically generated local session signing secret if SECRET_KEY is not set. MySQL data directories, live credentials, .env files, virtual environments, pytest caches and Python bytecode are excluded. Application data lives in the externally configured MySQL database, not in the source folder.
 
-No professor Part 2 SQL retrieval is implied by these filenames; this revision uses the supplied full-mark student Project 2 schema, aligned with professor Part 1 v1, with an explicitly identified date extension. All three role backends use the same static query catalog and transaction helper.
+No professor Part 2 SQL retrieval is implied by these filenames; this revision uses the supplied official professor Part 2 answer, with explicitly documented compatibility modifications. All three role backends use the same static query catalog and transaction helper.

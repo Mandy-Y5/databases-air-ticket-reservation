@@ -1,72 +1,56 @@
-Waypoint / full-mark Project 2 integration
-Verification date: 2026-10-21 (Asia/Shanghai)
+Waypoint official professor Part 2 alignment - 2026-11-26
 
-Authoritative schema: supplied reference/project2_submission/01_create_tables-2.sql.
-All ten core CREATE TABLE statements match exactly except ticket_id AUTO_INCREMENT.
-Original PDF diagram visually checked; original 4 files retained byte-for-byte.
-Part 3 extension: ticket_purchase, with explicitly unknown imported dates allowed as NULL.
-The supplied work is the user's full-mark submission, not a claimed professor-authored Part 2 solution.
+Reference DDL was installed in a separate database. All eleven core column lists,
+primary keys and original foreign-key edges match the application metadata.
+Seven column differences plus UTF8 are explicitly listed in OFFICIAL_SCHEMA_ALIGNMENT.md.
+The 13 application tables include 2 compatibility maps; purchase_details is a view.
 
-MySQL 8.0.46 final full suite:
-.......................................                                  [100%]
-39 passed in 8.15s
+MySQL 8.0.46 final suite:
+......................................................                   [100%]
+54 passed in 10.99s
 
-MariaDB 10.4.28 final full suite:
-.......................................                                  [100%]
-39 passed in 7.19s
+MariaDB 10.4.28 final suite:
+......................................................                   [100%]
+54 passed in 9.59s
 
-New checks:
-- All four supplied Part 2 query results reproduced.
-- Original SHA-256 customer, agent and staff login; incorrect password rejected.
-- staff01 Admin permission succeeds; staff02 elevated access denied.
-- All six original date extension rows remain NULL; no historical dates invented.
-- Alice's three original tickets are visible and dates are rendered Unknown.
-- Purchase-date reports exclude unknown rows; completed journey history includes original tickets.
-- Original lowercase upcoming status permits a future purchase in isolated test data.
-- New ticket gets a non-colliding ID above existing originals and real UTC purchase date.
-- Nonempty import refusal preserves rows; forced write failure rolls back whole import.
-- Exact supplied CREATE TABLE text comparison against application schema.
+Scopes:
+- All prior 44 role/auth/report/date/transaction cases adapted to official keys/relations.
+- Official unsold tickets are not sold seats and are reused by a successful purchase.
+- Last-seat concurrency for both precreated and newly allocated inventory.
+- Unique numeric-ID teacher inserts resolve without an email annotation.
+- Ambiguous IDs do not leak agent orders; verified explicit linking resolves them.
+- Alphanumeric old links resolve to official integer keys; invalid new keys are rejected.
+- Composite flight numbers can repeat across airlines without mixing ownership.
+- Server PREPARE counter increases; quotes, Unicode, decimals and NULL retain exact values.
+- Migration reserves genuine numeric keys, resolves collisions and rejects truncation atomically.
 
-Existing 34 regressions continue to pass, including all role pages, own-airline scope,
-fresh permission checks, duplicate agent-ID isolation, capacity/last-seat concurrency,
-transaction rollback, query/report calculations and injection/forged-request denial.
+Migration cross-check:
+waypoint_teacher_v1: airline 2 rows match
+waypoint_teacher_v1: airport 5 rows match
+waypoint_teacher_v1: airplane 6 rows match
+waypoint_teacher_v1: customer 6 rows match
+waypoint_teacher_v1: booking_agent 3 rows match
+waypoint_teacher_v1: airline_staff 6 rows match
+waypoint_teacher_v1: staff_permission 6 rows match
+waypoint_teacher_v1: agent_works_for 2 rows match
+waypoint_teacher_v1: 60 ticket IDs/owners/agents/dates and all flight attributes match after the explicit numeric mapping
+waypoint_project2_submission: airline 1 rows match
+waypoint_project2_submission: airport 2 rows match
+waypoint_project2_submission: airplane 2 rows match
+waypoint_project2_submission: customer 2 rows match
+waypoint_project2_submission: booking_agent 1 rows match
+waypoint_project2_submission: airline_staff 2 rows match
+waypoint_project2_submission: staff_permission 2 rows match
+waypoint_project2_submission: agent_works_for 1 rows match
+waypoint_project2_submission: 6 ticket IDs/owners/agents/dates and all flight attributes match after the explicit numeric mapping
 
-Live setup:
-- Existing waypoint_teacher_v1 retains 60 tickets. Only extension date nullability changed.
-- Independent waypoint_project2_submission contains original 5 flights / 6 tickets.
-- check-db passed on original-data target; original hashes, dates and statuses preserved.
-- Browser original Alice account signed in successfully; All reservations shows 3 tickets.
-- Original flights are historical on this date; no purchase dates inferred from flight times.
-- Local preview: rolling demo :5001; original Project 2 data :5003.
+Browser official-preview smoke:
+Customer Alice purchased numeric flight 101 (ticket 61).
+Agent 1001 purchased flight 102 for Bob (ticket 62); commission increment 75.00 verified.
+Admin created numeric flight 900 with fare 456.78 and successfully changed it to Delayed.
+Revenue page shows direct 8260 and agent 13170 for the yearly seeded scope after these sales.
+The old live data targets were not used for browser mutations.
 
-The earlier legacy migration adapter and its read-only-source preservation checks remain available.
+Historical October screenshots/reports remain labeled history; the current PDF/code QA were regenerated for the official schema.
 
-Final Project 3 regression additions:
-- Default staff list excludes departed/current, past, other-airline and >30-day departures.
-- Explicit all/current/past views still work; custom dates can include a >30-day flight.
-- Create form shows only next-30-day own-airline future departures on GET and invalid POST.
-- A valid new flight is visible after creation and on reopening the form.
-Browser: default operations has Upcoming active and 3 departures, no MU200;
-create page shows MU101/MU102/MU103 under the form. Screenshot saved in docs/images.
-No live reservation data was edited for these checks; mutations occur only in the guarded test database.
-
-Additional browser acceptance and SQL cross-check (2026-10-21):
-See ACCEPTANCE_RESULTS_ZH.md for all three role flows and registration/grant/booking linkage.
-Separate acceptance database: initial 60 tickets -> final 63; all ownership/date/revenue increments verified.
-Main demo and original submission databases remain 60 and 6 tickets.
-MySQL full regression rerun after browser acceptance:
-.......................................                                  [100%]
-39 passed in 7.96s
-
-No application source modifications were required during this acceptance exercise.
-
-Latest date-boundary bug audit - 2026-11-26:
-MySQL 8.0.46:
-............................................                             [100%]
-44 passed in 8.82s
-
-MariaDB 10.4.28:
-............................................                             [100%]
-44 passed in 7.81s
-
-See BUG_AUDIT_20261126.md for the reproduced defects and fixes. Historical 39-case records above remain dated evidence from the earlier acceptance run.
+The legacy converter also refuses an already-official numeric-key source, preventing an inappropriate legacy conversion from losing precreated inventory.

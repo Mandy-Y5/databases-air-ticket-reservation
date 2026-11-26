@@ -1,108 +1,144 @@
--- Waypoint / Professor Part 1 v1 relational mapping.
--- Core ten tables match the user-supplied full-mark Project 2 submission.
--- ticket_id AUTO_INCREMENT is an application allocation detail; its PK is unchanged.
--- Import into a NEW empty database. No DROP statements.
+-- Application schema based on reference/Professor_Part2_Official.sql.
+-- Documented compatibility differences: utf8mb4, passwords VARCHAR(255), phone VARCHAR(30),
+-- DECIMAL(10,2) fares, nullable unknown purchase dates and ticket AUTO_INCREMENT.
+-- The complete second block is used once; repeated CREATE statements omitted.
+-- Core table names, keys and relationships are the professor's; see docs/OFFICIAL_SCHEMA_ALIGNMENT.md.
+
 CREATE TABLE airline (
-    name VARCHAR(100) PRIMARY KEY
-) ENGINE=InnoDB;
-
-CREATE TABLE airport (
-    name VARCHAR(100) PRIMARY KEY,
-    city VARCHAR(100) NOT NULL
-) ENGINE=InnoDB;
-
-CREATE TABLE customer (
-    email VARCHAR(254) PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    password VARCHAR(255) NOT NULL,
-    building_number VARCHAR(20) NOT NULL,
-    street VARCHAR(100) NOT NULL,
-    city VARCHAR(100) NOT NULL,
-    state VARCHAR(100) NOT NULL,
-    phone_number VARCHAR(30) NOT NULL,
-    passport_number VARCHAR(30) NOT NULL,
-    passport_expiration DATE NOT NULL,
-    passport_country VARCHAR(100) NOT NULL,
-    date_of_birth DATE NOT NULL
-) ENGINE=InnoDB;
-
-CREATE TABLE booking_agent (
-    email VARCHAR(254) PRIMARY KEY,
-    password VARCHAR(255) NOT NULL,
-    booking_agent_ID INT NOT NULL
-) ENGINE=InnoDB;
-
-CREATE TABLE airplane (
-    airline_name VARCHAR(100) NOT NULL,
-    id INT NOT NULL,
-    seats INT NOT NULL,
-    PRIMARY KEY (airline_name, id),
-    FOREIGN KEY (airline_name) REFERENCES airline(name)
-) ENGINE=InnoDB;
+    airline_name varchar(50) NOT NULL,
+    PRIMARY KEY (airline_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE airline_staff (
-    username VARCHAR(50) PRIMARY KEY,
-    password VARCHAR(255) NOT NULL,
-    first_name VARCHAR(50) NOT NULL,
-    last_name VARCHAR(50) NOT NULL,
-    date_of_birth DATE NOT NULL,
-    airline_name VARCHAR(100) NOT NULL,
-    FOREIGN KEY (airline_name) REFERENCES airline(name)
-) ENGINE=InnoDB;
+    username varchar(50) NOT NULL,
+    password varchar(255) NOT NULL,
+    first_name varchar(50) NOT NULL,
+    last_name varchar(50) NOT NULL,
+    date_of_birth date NOT NULL,
+    airline_name varchar(50) NOT NULL,
+    PRIMARY KEY (username),
+    FOREIGN KEY (airline_name) REFERENCES airline(airline_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE staff_permission (
-    username VARCHAR(50) NOT NULL,
-    permission VARCHAR(20) NOT NULL,
-    PRIMARY KEY (username, permission),
+CREATE TABLE permission (
+    username varchar(50) NOT NULL,
+    permission_type varchar(50) NOT NULL,
+    PRIMARY KEY (username, permission_type),
     FOREIGN KEY (username) REFERENCES airline_staff(username)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE agent_works_for (
-    booking_agent_email VARCHAR(254) NOT NULL,
-    airline_name VARCHAR(100) NOT NULL,
-    PRIMARY KEY (booking_agent_email, airline_name),
-    FOREIGN KEY (booking_agent_email) REFERENCES booking_agent(email),
-    FOREIGN KEY (airline_name) REFERENCES airline(name)
-) ENGINE=InnoDB;
+CREATE TABLE airplane (
+    airline_name varchar(50) NOT NULL,
+    airplane_id int(11) NOT NULL,
+    seats int(11) NOT NULL,
+    PRIMARY KEY (airline_name, airplane_id),
+    FOREIGN KEY (airline_name) REFERENCES airline(airline_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE airport (
+    airport_name varchar(50) NOT NULL,
+    airport_city varchar(50) NOT NULL,
+    PRIMARY KEY (airport_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE booking_agent (
+    email varchar(50) NOT NULL,
+    password varchar(255) NOT NULL,
+    booking_agent_id int(11) NOT NULL,
+    PRIMARY KEY (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE booking_agent_work_for (
+    email varchar(50) NOT NULL,
+    airline_name varchar(50) NOT NULL,
+    PRIMARY KEY (email, airline_name),
+    FOREIGN KEY (email) REFERENCES booking_agent(email),
+    FOREIGN KEY (airline_name) REFERENCES airline(airline_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE customer (
+    email varchar(50) NOT NULL,
+    name varchar(50) NOT NULL,
+    password varchar(255) NOT NULL,
+    building_number varchar(30) NOT NULL,
+    street varchar(30) NOT NULL,
+    city varchar(30) NOT NULL,
+    state varchar(30) NOT NULL,
+    phone_number varchar(30) NOT NULL,
+    passport_number varchar(30) NOT NULL,
+    passport_expiration date NOT NULL,
+    passport_country varchar(50) NOT NULL,
+    date_of_birth date NOT NULL,
+    PRIMARY KEY (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE flight (
-    airline_name VARCHAR(100) NOT NULL,
-    flight_num VARCHAR(10) NOT NULL,
-    departure_airport VARCHAR(100) NOT NULL,
-    departure_time DATETIME NOT NULL,
-    arrival_airport VARCHAR(100) NOT NULL,
-    arrival_time DATETIME NOT NULL,
-    price DECIMAL(10,2) NOT NULL,
-    status VARCHAR(20) NOT NULL,
-    airplane_id INT NOT NULL,
+    airline_name varchar(50) NOT NULL,
+    flight_num int(11) NOT NULL,
+    departure_airport varchar(50) NOT NULL,
+    departure_time datetime NOT NULL,
+    arrival_airport varchar(50) NOT NULL,
+    arrival_time datetime NOT NULL,
+    price decimal(10,2) NOT NULL,
+    status varchar(50) NOT NULL,
+    airplane_id int(11) NOT NULL,
     PRIMARY KEY (airline_name, flight_num),
-    FOREIGN KEY (airline_name) REFERENCES airline(name),
-    FOREIGN KEY (airline_name, airplane_id) REFERENCES airplane(airline_name, id),
-    FOREIGN KEY (departure_airport) REFERENCES airport(name),
-    FOREIGN KEY (arrival_airport) REFERENCES airport(name)
-) ENGINE=InnoDB;
+    FOREIGN KEY (airline_name, airplane_id) REFERENCES airplane(airline_name, airplane_id),
+    FOREIGN KEY (departure_airport) REFERENCES airport(airport_name),
+    FOREIGN KEY (arrival_airport) REFERENCES airport(airport_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- purchases and assist_by are represented by the foreign keys in ticket.
 CREATE TABLE ticket (
-    ticket_id INT AUTO_INCREMENT PRIMARY KEY,
-    airline_name VARCHAR(100) NOT NULL,
-    flight_num VARCHAR(10) NOT NULL,
-    customer_email VARCHAR(254) NOT NULL,
-    booking_agent_email VARCHAR(254) NULL,
-    FOREIGN KEY (airline_name, flight_num) REFERENCES flight(airline_name, flight_num),
-    FOREIGN KEY (customer_email) REFERENCES customer(email),
-    FOREIGN KEY (booking_agent_email) REFERENCES booking_agent(email)
-) ENGINE=InnoDB;
+    ticket_id int(11) NOT NULL AUTO_INCREMENT,
+    airline_name varchar(50) NOT NULL,
+    flight_num int(11) NOT NULL,
+    PRIMARY KEY (ticket_id),
+    FOREIGN KEY (airline_name, flight_num) REFERENCES flight(airline_name, flight_num)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Part 3 reporting extension: Project 2 has no purchase date attribute.
--- NULL means an imported historical date is unknown; never infer it from departure.
--- Ownership and assisting agent stay in ticket, as mapped from professor v1.
-CREATE TABLE ticket_purchase (
-    ticket_id INT PRIMARY KEY,
-    purchase_date DATE NULL,
-    FOREIGN KEY (ticket_id) REFERENCES ticket(ticket_id)
-) ENGINE=InnoDB;
-CREATE INDEX ix_ticket_purchase_date ON ticket_purchase(purchase_date);
-CREATE INDEX ix_ticket_customer ON ticket(customer_email);
-CREATE INDEX ix_ticket_agent ON ticket(booking_agent_email);
+CREATE TABLE purchases (
+    ticket_id int(11) NOT NULL,
+    customer_email varchar(50) NOT NULL,
+    booking_agent_id int(11),
+    purchase_date date NULL,
+    PRIMARY KEY (ticket_id, customer_email),
+    FOREIGN KEY (ticket_id) REFERENCES ticket(ticket_id),
+    FOREIGN KEY (customer_email) REFERENCES customer(email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Disambiguates purchase ownership when distinct agent emails share a descriptive numeric ID.
+-- Teacher purchases remains authoritative and keeps its original composite primary key.
+CREATE TABLE purchase_agent_identity (
+    ticket_id INT NOT NULL,
+    customer_email VARCHAR(50) NOT NULL,
+    agent_email VARCHAR(50) NOT NULL,
+    PRIMARY KEY (ticket_id, customer_email),
+    FOREIGN KEY (ticket_id, customer_email) REFERENCES purchases(ticket_id, customer_email),
+    FOREIGN KEY (agent_email) REFERENCES booking_agent(email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Preserve old alphanumeric identifiers without changing the official INT flight key.
+CREATE TABLE legacy_flight_number (
+    airline_name VARCHAR(50) NOT NULL,
+    legacy_flight_num VARCHAR(50) NOT NULL,
+    flight_num INT NOT NULL,
+    PRIMARY KEY (airline_name, legacy_flight_num),
+    FOREIGN KEY (airline_name, flight_num) REFERENCES flight(airline_name, flight_num)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Official inserts need no identity extension when their numeric agent ID is unambiguous.
+-- Ambiguous imported IDs are never guessed; check-db reports them for explicit linking.
+CREATE VIEW purchase_details AS
+SELECT p.*, CASE WHEN p.booking_agent_id IS NULL THEN NULL
+    WHEN i.ticket_id IS NOT NULL THEN explicit_agent.email
+    ELSE unique_agent.email END AS booking_agent_email
+FROM purchases p
+LEFT JOIN purchase_agent_identity i ON i.ticket_id=p.ticket_id AND i.customer_email=p.customer_email
+LEFT JOIN booking_agent explicit_agent ON explicit_agent.email=i.agent_email AND explicit_agent.booking_agent_id=p.booking_agent_id
+LEFT JOIN (SELECT booking_agent_id,MIN(email) AS email FROM booking_agent
+           GROUP BY booking_agent_id HAVING COUNT(*)=1) unique_agent
+    ON unique_agent.booking_agent_id=p.booking_agent_id;
+
+CREATE INDEX ix_purchases_date ON purchases(purchase_date);
+CREATE INDEX ix_purchases_agent ON purchases(booking_agent_id);
 CREATE INDEX ix_flight_departure ON flight(departure_time);

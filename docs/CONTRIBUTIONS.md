@@ -1,11 +1,18 @@
-# Contribution statement
+# Contribution statement and team record
 
-This is an individual-project implementation prepared with Codex AI assistance. No teammate contributions, work plan or peer evaluation are fabricated.
+The project began as an individual implementation prepared with Codex AI assistance. The user's prior full-mark student Part 2 submission was an initial baseline. After the professor's official Part 2 SQL was supplied, the application was adapted to its eleven core tables, integer flight numbers and separate purchases model, with explicitly documented compatibility changes.
 
-The Waypoint brief defined the branding and visual system; the supplied full-mark student Project 2 schema is the current relational baseline, aligned with the professor’s Project 1 specification and v1 ER. Codex assisted with implementation, fixture data, tests, visual verification and documentation. The student should review the source, follow the course's AI-use policy, and be prepared to explain the full system at the demonstration.
+Codex assisted with implementation, schema adaptation, non-destructive data migration, generated fictional fixtures, tests, browser verification and documentation. No claim is made that the web application was entirely written without assistance. The student should follow the actual course AI policy and be able to explain the full application.
 
-If the submission becomes a two-person project, replace this statement with the actual agreed contributions of both people. The actual professor Part 1 v1 diagram and written requirements were rechecked for this revision; the supplied student Project 2 schema, seed and query results have also been checked; they are not represented as professor-authored Part 2 SQL.
+## Collaboration status (2026-11-26)
 
-## Collaboration preparation - 2026-11-26
+Mandy-Y5 owns the private repository. tc4574 (Terry) has accepted collaborator access and can push code. Access is not evidence of a completed contribution; no earlier implementation is attributed to the classmate without an actual record.
 
-The user now intends to collaborate with a classmate. The statements above describe the implementation history, not a claim that the final project must remain individual. At this update the classmate's GitHub identity and actual contributions are not yet supplied; no earlier work is attributed to them. See COLLABORATION_ZH.md for a proposed plan and the fields to complete with real contributions, agreed responsibilities and required evaluation before final submission.
+See COLLABORATION_ZH.md for the proposed work plan. Before final submission, both students must replace or complete the following with actual work and any required evaluation:
+
+| Member | Actual completed work | Commit / PR evidence | Date |
+|---|---|---|---|
+| Mandy-Y5 | To be completed truthfully by the team | Link actual commits/PRs | Actual date |
+| tc4574 | To be completed truthfully by the team | Link actual commits/PRs | Actual date |
+
+Both team members should understand the database, backend, frontend, tests and demonstration. This template is not a fabricated work history or peer evaluation.

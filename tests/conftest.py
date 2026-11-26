@@ -6,10 +6,12 @@ from app import create_app
 from cli import execute_script
 from db import execute
 
-RESET='''DELETE FROM ticket_purchase;
+RESET='''DELETE FROM purchase_agent_identity;
+DELETE FROM purchases;
+DELETE FROM legacy_flight_number;
 DELETE FROM ticket;
-DELETE FROM staff_permission;
-DELETE FROM agent_works_for;
+DELETE FROM permission;
+DELETE FROM booking_agent_work_for;
 DELETE FROM airline_staff;
 DELETE FROM booking_agent;
 DELETE FROM customer;
