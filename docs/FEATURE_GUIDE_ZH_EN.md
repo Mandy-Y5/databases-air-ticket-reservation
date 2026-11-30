@@ -89,7 +89,7 @@ CSCI-SHU 213 · Databases Project 3
 
 | 中文 | English |
 |---|---|
-| 夜航主题、响应式工作台、航班卡片、状态标签及移动端导航。柱状图和环形图配有数据表；外网不可用时可加载项目内的 Chart.js。 | The night-flight interface includes responsive workspaces, flight cards, status indicators and mobile navigation. Bar and doughnut charts have matching tables and a bundled Chart.js fallback. |
+| 地球夜景背景，三类工作台共用磨砂玻璃导航、航班卡片和报表。标题使用 Instrument Serif，正文使用 DM Sans。柱状图和环形图配有数据表；外网不可用时可加载项目内的 Chart.js。 | Earth-at-night photography accompanies frosted navigation, cards and reports across all three workspaces. Headings use Instrument Serif and interface text uses DM Sans. Bar and doughnut charts have matching tables and a bundled Chart.js fallback. |
 | 服务器每次核验角色、权限和航司范围；写操作使用 CSRF 校验，参数化查询使用服务器端预处理。 | The server verifies role, permissions and airline scope. Writes use CSRF protection, and parameterized queries use server-side prepared statements. |
 | 购票事务锁定库存，重新检查航班状态、时间、余票与代理授权。并发抢最后一席最多成功一笔，失败操作回滚。 | A booking transaction locks inventory and rechecks status, departure, capacity and agent authorization. Concurrent requests for the last seat can produce only one sale. Failed writes roll back. |
 | 使用老师 Part 2 的 11 张核心表，兼容调整见结构对照文档。支持旧数据迁移、旧航班号映射、代理身份核对、完整性检查、演示数据初始化。 | The database uses the professor’s 11 core tables with documented compatibility adjustments. Tools cover legacy migration, flight-number mapping, agent identity resolution, integrity checks and demo data initialization. |
