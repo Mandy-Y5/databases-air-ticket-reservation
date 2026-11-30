@@ -144,3 +144,52 @@ define('insert_agent_identity','Persist exact agent email without changing the p
 define('legacy_number','Read-only lookup of a migrated alphanumeric flight identifier.',
     "SELECT airline_name,flight_num FROM legacy_flight_number WHERE legacy_flight_num=%(number)s AND (%(airline)s='' OR airline_name=%(airline)s)")
 
+
+define('waitlist_position', 'Queue position for the signed-in customer.', """
+    SELECT COUNT(earlier.entry_id) AS position FROM flight_waitlist mine
+    JOIN flight_waitlist earlier ON earlier.airline_name=mine.airline_name
+        AND earlier.flight_num=mine.flight_num AND earlier.entry_id<=mine.entry_id
+    WHERE mine.airline_name=%(airline)s AND mine.flight_num=%(number)s
+        AND mine.customer_email=%(identity)s GROUP BY mine.entry_id""")
+define('waitlist_join', 'Keep the original place on repeat submissions.', """
+    INSERT INTO flight_waitlist (airline_name,flight_num,customer_email)
+    VALUES (%(airline)s,%(number)s,%(identity)s)
+    ON DUPLICATE KEY UPDATE entry_id=entry_id""")
+define('waitlist_leave', 'Remove only the selected customer from this queue.', """
+    DELETE FROM flight_waitlist WHERE airline_name=%(airline)s
+    AND flight_num=%(number)s AND customer_email=%(identity)s""")
+define('already_booked', 'Check whether the traveler already has this flight.', """
+    SELECT 1 FROM ticket t JOIN purchases p USING(ticket_id)
+    WHERE t.airline_name=%(airline)s AND t.flight_num=%(number)s
+        AND p.customer_email=%(identity)s LIMIT 1""")
+define('waitlist_count', 'Staff manifest count for one flight.', """
+    SELECT COUNT(*) AS n FROM flight_waitlist
+    WHERE airline_name=%(airline)s AND flight_num=%(number)s""")
+define('status_history', 'Status changes for one airline flight.', """
+    SELECT old_status,new_status,changed_by,changed_at FROM flight_status_history
+    WHERE airline_name=%(airline)s AND flight_num=%(number)s ORDER BY change_id DESC""")
+define('lock_plane', 'Serialize schedule writes on the owned airplane.', """
+    SELECT seats FROM airplane WHERE airline_name=%(airline)s AND airplane_id=%(plane)s FOR UPDATE""")
+define('schedule_conflict', 'Find an overlapping active assignment for this airplane.', """
+    SELECT flight_num FROM flight WHERE airline_name=%(airline)s AND airplane_id=%(plane)s
+    AND flight_num<>%(number)s AND status<>'Cancelled' AND departure_time<%(arrival)s
+    AND arrival_time>%(departure)s ORDER BY departure_time LIMIT 1""")
+define('alternatives', 'Available same-airport departures within 72 hours of the selected departure.', """
+    SELECT f.airline_name,f.flight_num,f.departure_time,f.price, f.price-original.price AS difference,
+        a.seats-(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t JOIN purchases p USING(ticket_id)
+                 WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS remaining
+    FROM flight original JOIN flight f ON f.departure_airport=original.departure_airport
+        AND f.arrival_airport=original.arrival_airport
+    JOIN airplane a ON a.airline_name=f.airline_name AND a.airplane_id=f.airplane_id
+    WHERE original.airline_name=%(airline)s AND original.flight_num=%(number)s
+      AND (f.airline_name<>original.airline_name OR f.flight_num<>original.flight_num)
+      AND f.departure_time>%(now)s AND f.departure_time>=original.departure_time
+      AND TIMESTAMPDIFF(SECOND,original.departure_time,f.departure_time)<=259200
+      AND f.status IN ('Upcoming','Delayed')
+      AND (%(agent)s IS NULL OR EXISTS (SELECT 1 FROM booking_agent_work_for w
+          WHERE w.email=%(agent)s AND w.airline_name=f.airline_name))
+    HAVING remaining>0 ORDER BY f.departure_time,f.price,f.airline_name,f.flight_num""")
+define('my_waitlist', 'Show the signed-in traveler their saved waitlist entries.', """
+    SELECT f.airline_name,f.flight_num,f.departure_time,f.status FROM flight_waitlist w
+    JOIN flight f ON f.airline_name=w.airline_name AND f.flight_num=w.flight_num
+    WHERE w.customer_email=%(identity)s ORDER BY f.departure_time DESC""")

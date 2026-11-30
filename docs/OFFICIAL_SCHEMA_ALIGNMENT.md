@@ -56,3 +56,7 @@ Live migration verification preserved every account, permission and assignment r
 ## Date, reporting and scope
 
 The existing documented rules remain: purchase-date spending/sales/commissions exclude unknown dates; inventories and manifests include them. Completed journeys use Arrived/completed and arrival dates, grouped by city for destinations. Staff scope is read from the authenticated database row. These statistical interpretations can still differ from undisclosed instructor tests; no grade guarantee is made.
+
+## December flight features
+
+Two additional tables, flight_waitlist and flight_status_history, reference the official flight key. Waitlist membership also references the customer. The record_flight_status trigger records actual old/new transitions in the same transaction as the update. Updates made through the Operator route include the authenticated username. A direct database change has a NULL actor unless the session has explicitly set the actor variable. This history is operational data, not a tamper-proof audit log.

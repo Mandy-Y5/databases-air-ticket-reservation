@@ -142,3 +142,31 @@ LEFT JOIN (SELECT booking_agent_id,MIN(email) AS email FROM booking_agent
 CREATE INDEX ix_purchases_date ON purchases(purchase_date);
 CREATE INDEX ix_purchases_agent ON purchases(booking_agent_id);
 CREATE INDEX ix_flight_departure ON flight(departure_time);
+
+-- Optional flight operations
+CREATE TABLE IF NOT EXISTS flight_waitlist (
+    entry_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    airline_name VARCHAR(50) NOT NULL,
+    flight_num INT NOT NULL,
+    customer_email VARCHAR(50) NOT NULL,
+    UNIQUE KEY one_place (airline_name, flight_num, customer_email),
+    FOREIGN KEY (airline_name, flight_num) REFERENCES flight(airline_name, flight_num),
+    FOREIGN KEY (customer_email) REFERENCES customer(email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS flight_status_history (
+    change_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    airline_name VARCHAR(50) NOT NULL,
+    flight_num INT NOT NULL,
+    old_status VARCHAR(50) NOT NULL,
+    new_status VARCHAR(50) NOT NULL,
+    changed_by VARCHAR(50),
+    changed_at DATETIME(6) NOT NULL,
+    FOREIGN KEY (airline_name, flight_num) REFERENCES flight(airline_name, flight_num)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TRIGGER IF NOT EXISTS record_flight_status AFTER UPDATE ON flight FOR EACH ROW
+INSERT INTO flight_status_history
+    (airline_name, flight_num, old_status, new_status, changed_by, changed_at)
+SELECT NEW.airline_name, NEW.flight_num, OLD.status, NEW.status, @waypoint_staff, UTC_TIMESTAMP(6)
+WHERE OLD.status <> NEW.status;

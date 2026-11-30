@@ -1,3 +1,5 @@
+DROP TABLE IF EXISTS flight_waitlist;
+DROP TABLE IF EXISTS flight_status_history;
 -- Guarded by conftest: only a waypoint_test-prefixed database may be reset.
 DROP VIEW IF EXISTS purchase_details;
 DROP TABLE IF EXISTS purchase_agent_identity;

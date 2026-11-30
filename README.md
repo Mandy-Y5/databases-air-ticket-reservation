@@ -41,6 +41,12 @@ On Windows use py -3 -m venv .venv, activate .venv\Scripts\activate, and set DB_
 
 Initialize and seed only once into an empty database. Later launches only need the environment settings and python app.py. For HTTPS hosting set COOKIE_SECURE=1 and a stable SECRET_KEY, and use a WSGI server. The course allows a local demo; GitHub does not itself host Flask or MySQL.
 
+## Flight tools for the live demo
+
+Sold-out search results link to customer waitlists and a 72-hour alternative-flight comparison. Staff manifests show demand and timestamped status changes. Aircraft scheduling checks overlapping assignments inside a transaction. See the December demo card for a linked walkthrough.
+
+For an existing official-schema installation, point the environment at that database and run `python -m flask --app app upgrade-flight-tools` followed by `python -m flask --app app check-db` before restarting the site. Fresh installations receive the additions through init-db. Use MySQL 8.0.29+ or the tested MariaDB 10.4.28 and an installer account with table creation and TRIGGER privileges. Status history starts at installation.
+
 ## Demo logins
 
 All rolling-demo passwords: **password123**.
@@ -88,7 +94,7 @@ export TEST_DB_NAME=waypoint_test_official
 python -m pytest tests -q -p no:cacheprovider
 ```
 
-Tests DROP/recreate only the deliberately guarded test database. Do not use a database containing wanted data. Latest results: **55 passed on MySQL 8.0.46; 55 passed on MariaDB 10.4.28**. Cases cover all role pages, negative authorization, date boundaries, original dataset, exact report totals, real server PREPARE, official unsold inventory, duplicate numeric agent IDs, migration collision/truncation and both last-seat paths.
+Tests DROP/recreate only the deliberately guarded test database. Do not use a database containing wanted data. Latest results: **59 passed on MySQL 8.0.46; 59 passed on MariaDB 10.4.28**. Cases cover all role pages, negative authorization, date boundaries, original dataset, exact report totals, real server PREPARE, official unsold inventory, duplicate numeric agent IDs, migration collision/truncation and both last-seat paths.
 
 ## Submission and collaboration documents
 

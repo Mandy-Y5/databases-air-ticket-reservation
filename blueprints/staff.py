@@ -33,7 +33,14 @@ def flights():
 def passengers(number):
     p=dict(scope(),**{'number':flight_key(g.user['airline_name'],number)['number']});flight=one(Q['own_flight'],p)
     if not flight:abort(404,'This flight is not part of your airline.')
-    return render_template('passengers.html',title='Passenger manifest',subtitle=flight['airline_name']+' / '+number,flight=flight,rows=execute(Q['passengers'],p))
+    return render_template('passengers.html',title='Passenger manifest',subtitle=flight['airline_name']+' / '+number,flight=flight,rows=execute(Q['passengers'],p),
+        waiting=one(Q['waitlist_count'],p)['n'], history=execute(Q['status_history'],p))
+
+
+def check_schedule(p):
+    overlap = one(Q['schedule_conflict'], p)
+    if overlap:
+        raise InputError('plane', f"This airplane is already assigned to flight {overlap['flight_num']} during that time.")
 
 
 @bp.post('/flights/status')
@@ -43,8 +50,16 @@ def status():
     p=dict(scope(),number=flight_key(g.user['airline_name'],field('number',maxlen=50))['number'],status=field('status',maxlen=50))
     if p['status'] not in STATUSES:raise InputError('status','Choose a valid flight status.')
     with transaction():
-        if not one(Q['own_flight'],p):abort(404,'This flight is not part of your airline.')
-        execute(Q['status_update'],p)
+        flight = one(Q['lock_flight'], p)
+        if not flight:
+            abort(404, 'This flight is not part of your airline.')
+        if flight['status'].lower() == 'cancelled' and p['status'] != 'Cancelled':
+            check_schedule(dict(p, plane=flight['airplane_id'], departure=flight['departure_time'], arrival=flight['arrival_time']))
+        execute('SET @waypoint_staff=%(identity)s', p)
+        try:
+            execute(Q['status_update'],p)
+        finally:
+            execute('SET @waypoint_staff=NULL')
     flash('Flight '+str(p['number'])+' is now '+p['status']+'.','success')
     return redirect(url_for('staff.flights'))
 
@@ -62,10 +77,14 @@ def create_flight():
             if p['arrival']<=p['departure']:raise InputError('arrival','Arrival must be later than departure (UTC).')
             if p['source']==p['destination']:raise InputError('destination','Choose a different arrival airport.')
             if p['status'] not in STATUSES:raise InputError('status','Choose a valid status.')
-            if not one(Q['own_plane'],p):raise InputError('plane','Choose an airplane owned by your airline.')
             for key in ('source','destination'):
                 if not one(Q['airport'],{'airport':p[key]}):raise InputError(key,'Choose an existing airport.')
-            with transaction():execute(Q['create_flight'],p)
+            with transaction():
+                if not one(Q['lock_plane'], p):
+                    raise InputError('plane', 'Choose an airplane owned by your airline.')
+                if p['status'] != 'Cancelled':
+                    check_schedule(p)
+                execute(Q['create_flight'],p)
             flash('Flight '+str(p['number'])+' created. Your schedule is up to date.','success')
             return redirect(url_for('staff.flights'))
         except InputError as e:g.errors[e.field]=str(e)

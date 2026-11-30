@@ -27,3 +27,15 @@ def status():
         except InputError as error:g.errors[error.field]=str(error)
         except (ValueError,OverflowError):g.errors['date']='Choose an airline or an arrival/departure date.'
     return render_template('status.html',flights=rows,mode='status',airports=execute(Q['airports']))
+
+
+@bp.get('/alternatives/<airline>/<int:number>')
+def alternatives(airline, number):
+    from db import one
+    from flask import abort
+    key = dict(airline=airline, number=number, now=now(),
+               agent=g.user['identity'] if g.user and g.user['role']=='agent' else None)
+    flight = one(Q['flight'], key)
+    if not flight:
+        abort(404)
+    return render_template('alternatives.html', flight=flight, rows=execute(Q['alternatives'], key))

@@ -129,10 +129,13 @@ def purchase_page():
                     agent_id=g.user.get('booking_agent_id') if g.user['role']=='agent' else None,
                     agent_email=g.user['identity'] if g.user['role']=='agent' else None)
                 execute(Q['insert_purchase'],data)
+                execute(Q['waitlist_leave'],dict(p,identity=customer))
                 if data['agent_email']:execute(Q['insert_agent_identity'],data)
             flash('Reservation confirmed. Ticket #'+str(ticket_id)+' is ready in My flights.','success')
             return redirect(url_for(g.user['role']+'.flights'))
-        except InputError as error:g.errors[error.field]=str(error)
+        except InputError as error:
+            g.errors[error.field]=str(error)
+            flight=one(Q['flight'],p)
     return render_template('purchase.html',title='Confirm your flight',subtitle='A little closer to your next destination.',flight=flight),400 if g.errors else 200
 
 def dashboard_data():

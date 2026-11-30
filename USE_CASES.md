@@ -707,3 +707,115 @@ LEFT JOIN (SELECT booking_agent_id,MIN(email) AS email FROM booking_agent
 ```
 
 When db.execute sees named placeholders it prepares the fixed template on the server with ? markers, binds driver-escaped values into session variables, executes USING those variables, captures rows/lastrowid, then deallocates the statement. Static schema/seed SQL executes directly. Data and SQL structure are never concatenated from request strings. Unsold ticket inventory is valid; only purchases reduce remaining seat capacity.
+
+## December flight tools
+
+Customer join/leave locks the flight, checks future departure, status, capacity and existing ownership. The customer dashboard lists their entries. Staff see the count within the own-airline manifest. Comparison uses the selected flight as its fare and route baseline. Creation and reactivation check the aircraft schedule. The Operator route binds the authenticated username to the transaction before updating flight status. The trigger in schema.sql records actual transitions.
+
+### waitlist_position
+
+Queue position for the signed-in customer.
+
+```sql
+SELECT COUNT(earlier.entry_id) AS position FROM flight_waitlist mine
+    JOIN flight_waitlist earlier ON earlier.airline_name=mine.airline_name
+        AND earlier.flight_num=mine.flight_num AND earlier.entry_id<=mine.entry_id
+    WHERE mine.airline_name=%(airline)s AND mine.flight_num=%(number)s
+        AND mine.customer_email=%(identity)s GROUP BY mine.entry_id
+```
+
+### waitlist_join
+
+Keep the original place on repeat submissions.
+
+```sql
+INSERT INTO flight_waitlist (airline_name,flight_num,customer_email)
+    VALUES (%(airline)s,%(number)s,%(identity)s)
+    ON DUPLICATE KEY UPDATE entry_id=entry_id
+```
+
+### waitlist_leave
+
+Remove only the selected customer from this queue.
+
+```sql
+DELETE FROM flight_waitlist WHERE airline_name=%(airline)s
+    AND flight_num=%(number)s AND customer_email=%(identity)s
+```
+
+### already_booked
+
+Check whether the traveler already has this flight.
+
+```sql
+SELECT 1 FROM ticket t JOIN purchases p USING(ticket_id)
+    WHERE t.airline_name=%(airline)s AND t.flight_num=%(number)s
+        AND p.customer_email=%(identity)s LIMIT 1
+```
+
+### waitlist_count
+
+Staff manifest count for one flight.
+
+```sql
+SELECT COUNT(*) AS n FROM flight_waitlist
+    WHERE airline_name=%(airline)s AND flight_num=%(number)s
+```
+
+### my_waitlist
+
+Show the signed-in traveler their saved waitlist entries.
+
+```sql
+SELECT f.airline_name,f.flight_num,f.departure_time,f.status FROM flight_waitlist w
+    JOIN flight f ON f.airline_name=w.airline_name AND f.flight_num=w.flight_num
+    WHERE w.customer_email=%(identity)s ORDER BY f.departure_time DESC
+```
+
+### alternatives
+
+Available same-airport departures within 72 hours of the selected departure.
+
+```sql
+SELECT f.airline_name,f.flight_num,f.departure_time,f.price, f.price-original.price AS difference,
+        a.seats-(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t JOIN purchases p USING(ticket_id)
+                 WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS remaining
+    FROM flight original JOIN flight f ON f.departure_airport=original.departure_airport
+        AND f.arrival_airport=original.arrival_airport
+    JOIN airplane a ON a.airline_name=f.airline_name AND a.airplane_id=f.airplane_id
+    WHERE original.airline_name=%(airline)s AND original.flight_num=%(number)s
+      AND (f.airline_name<>original.airline_name OR f.flight_num<>original.flight_num)
+      AND f.departure_time>%(now)s AND f.departure_time>=original.departure_time
+      AND TIMESTAMPDIFF(SECOND,original.departure_time,f.departure_time)<=259200
+      AND f.status IN ('Upcoming','Delayed')
+      AND (%(agent)s IS NULL OR EXISTS (SELECT 1 FROM booking_agent_work_for w
+          WHERE w.email=%(agent)s AND w.airline_name=f.airline_name))
+    HAVING remaining>0 ORDER BY f.departure_time,f.price,f.airline_name,f.flight_num
+```
+
+### lock_plane
+
+Serialize schedule writes on the owned airplane.
+
+```sql
+SELECT seats FROM airplane WHERE airline_name=%(airline)s AND airplane_id=%(plane)s FOR UPDATE
+```
+
+### schedule_conflict
+
+Find an overlapping active assignment for this airplane.
+
+```sql
+SELECT flight_num FROM flight WHERE airline_name=%(airline)s AND airplane_id=%(plane)s
+    AND flight_num<>%(number)s AND status<>'Cancelled' AND departure_time<%(arrival)s
+    AND arrival_time>%(departure)s ORDER BY departure_time LIMIT 1
+```
+
+### status_history
+
+Status changes for one airline flight.
+
+```sql
+SELECT old_status,new_status,changed_by,changed_at FROM flight_status_history
+    WHERE airline_name=%(airline)s AND flight_num=%(number)s ORDER BY change_id DESC
+```

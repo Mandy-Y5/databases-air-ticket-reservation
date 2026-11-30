@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% macro comparison() %}
+<section class="panel">
+  <div class="panel-heading"><div><h1>Alternative departures</h1>
+  <p>{{ flight.departure_airport }} → {{ flight.arrival_airport }} · Within 72 hours after {{ flight.airline_name }} {{ flight.flight_num }} departs.</p></div></div>
+  {% if rows %}<div class="table-scroll"><table><thead><tr><th>Flight</th><th>Departure · UTC</th><th>Fare · USD</th><th>Fare difference · USD</th><th>Seats left</th><th></th></tr></thead>
+  <tbody>{% for f in rows %}<tr><td>{{ f.airline_name }} {{ f.flight_num }}</td><td>{{ f.departure_time }}</td><td>{{ f.price|usd }}</td><td>{{ '+' if f.difference > 0 else '' }}{{ f.difference|usd }}</td><td>{{ f.remaining }}</td>
+  <td>{% if g.user and g.user.role in ('customer','agent') %}<a class="button button-small" href="{{ url_for(g.user.role+'.purchase',airline=f.airline_name,number=f.flight_num) }}">Select</a>{% elif not g.user %}<a href="{{ url_for('auth_routes.login') }}">Sign in to book</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p>No available flights match these airports in this window.</p>{% endif %}
+  <a href="{{ url_for('public.home') }}">Search other dates or airports</a>
+</section>
+{% endmacro %}
+{% block content %}{{ comparison() }}{% endblock %}
+{% block dashboard_content %}{{ comparison() }}{% endblock %}

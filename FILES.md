@@ -80,6 +80,8 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `templates/airports.html` | Admin airport form and shared airport directory. |
 | `templates/analytics.html` | Shared report date/month filter, KPI tiles, charts, tables and commission details. |
 | `templates/auth.html` | Shared split-screen authentication design, role selector and complete form fields. |
+| `templates/alternatives.html` | Available substitute departures, fare differences and booking links. |
+| `templates/waitlist.html` | Private queue position and customer join/leave controls. |
 | `templates/base.html` | HTML head, fonts/CDN, public header/footer or authenticated sidebar shell, shared flash messages. |
 | `templates/commission.html` | Agent commission page specialization of analytics. |
 | `templates/create_flight.html` | Admin flight form with own fleet, global airports, UTC timestamps, price and initial status. |

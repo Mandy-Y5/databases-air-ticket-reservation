@@ -12,7 +12,7 @@ from services import today,now
 def test_schema_seed_real_mysql_counts(app):
     with app.app_context():
         assert one('SELECT VERSION() AS version')['version']
-        tables=execute('SHOW TABLES');assert len(tables)==14
+        tables=execute('SHOW TABLES');assert len(tables)==16
         for sql,n in [('SELECT COUNT(*) AS n FROM airline',2),('SELECT COUNT(*) AS n FROM airport',5),('SELECT COUNT(*) AS n FROM airplane',6),('SELECT COUNT(*) AS n FROM flight',24),('SELECT COUNT(*) AS n FROM customer',6),('SELECT COUNT(*) AS n FROM booking_agent',3),('SELECT COUNT(*) AS n FROM purchases',60)]:assert one(sql)['n']==n
         assert one(Q['customer_user'],{'identity':'alice@example.com'})['password']==hashlib.md5(b'password123').hexdigest()
 
@@ -289,7 +289,7 @@ def test_official_core_keys_and_columns(app):
         assert [r['Column_name'] for r in execute("SHOW INDEX FROM purchases WHERE Key_name='PRIMARY'")]==['ticket_id','customer_email']
         assert one("SELECT DATA_TYPE AS kind FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='flight' AND COLUMN_NAME='flight_num'")['kind']=='int'
         assert one("SELECT COUNT(*) AS n FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='booking_agent' AND COLUMN_NAME='booking_agent_id' AND NON_UNIQUE=0")['n']==0
-        assert one("SELECT COUNT(*) AS n FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE()")['n']==14
+        assert one("SELECT COUNT(*) AS n FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE()")['n']==17
 
 
 def test_supplied_project2_import_accounts_results_and_unknown_dates(client,app):
@@ -581,3 +581,88 @@ def test_final_demo_two_seats_shared_by_customer_and_agent(app, client):
         """, flight)
         assert [(r['customer_email'], r['booking_agent_email']) for r in buyers] == [
             ('alice@example.com', None), ('bob@example.com', 'agent@example.com')]
+
+
+def test_waitlist_positions_are_private_repeatable_and_released(app, client):
+    route = '/customer/waitlist/China%20Eastern/103'
+    data = {'airline':'China Eastern','number':'103'}
+    login(client)
+    assert post(client, route).status_code == 400  # One seat is still for sale.
+    assert post(client, '/customer/purchase', data).status_code == 302
+    assert post(client, route).status_code == 400  # Alice already holds a ticket.
+    with app.app_context():
+        unbooked = execute("""SELECT email FROM customer WHERE email NOT IN (
+            SELECT customer_email FROM purchases JOIN ticket USING(ticket_id)
+            WHERE airline_name='China Eastern' AND flight_num=103) ORDER BY email""")
+    first, second = [row['email'] for row in unbooked[:2]]
+    login(client, identity=first)
+    for _ in range(2):
+        assert post(client, route).status_code == 302
+    assert b'#1</strong>' in client.get(route).data
+    other = app.test_client()
+    login(other, identity=second)
+    assert post(other, route).status_code == 302
+    assert b'#2</strong>' in other.get(route).data
+    assert b'My waitlists' in other.get('/customer/home').data
+    assert post(client, route, {'action':'leave'}).status_code == 302
+    assert b'#1</strong>' in other.get(route).data
+    login(client, 'staff', 'staff@ce.example')
+    assert b'1 travelers waiting' in client.get('/staff/flights/103/passengers').data
+    assert post(client, route).status_code == 403
+
+
+def test_alternatives_filter_route_window_inventory_and_agent(app, client):
+    path = '/alternatives/China%20Eastern/101'
+    with app.app_context():
+        base = one(Q['flight'], {'airline':'China Eastern','number':101})
+        for num, hours, status, dest in [(701,72,'Upcoming','JFK'),(702,73,'Upcoming','JFK'),
+                                          (703,2,'Cancelled','JFK'),(704,2,'Upcoming','LAX')]:
+            execute(Q['create_flight'], dict(airline='China Eastern', number=num, plane=1,source='PVG',
+                destination=dest, price=700, status=status, departure=base['departure_time']+timedelta(hours=hours),
+                arrival=base['arrival_time']+timedelta(hours=hours)))
+    page = client.get(path)
+    assert page.status_code == 200 and b'Waypoint Air 201' in page.data
+    assert b'China Eastern 701' in page.data and b'+5.00' in page.data
+    for number in [101,702,703,704]:
+        assert ('China Eastern '+str(number)+'</td>').encode() not in page.data
+    login(client, 'agent','agent@example.com')
+    body = client.get(path).data
+    assert b'Waypoint Air 201' not in body and b'/agent/purchase?' in body
+    assert client.get('/alternatives/Missing/101').status_code == 404
+
+
+def test_schedule_serializes_competing_creates_and_allows_adjacent_slots(app):
+    clients = [app.test_client(), app.test_client()]
+    for client in clients:
+        login(client, 'staff','admin@ce.example')
+    start = (now()+timedelta(days=15)).replace(second=0)
+    def schedule(number, offset=0):
+        return dict(number=number, source='PVG',destination='JFK',plane='2',status='Upcoming',price=600,
+                    departure=(start+timedelta(hours=offset)).strftime('%Y-%m-%dT%H:%M'),
+                    arrival=(start+timedelta(hours=offset+2)).strftime('%Y-%m-%dT%H:%M'))
+    def create(pair):
+        client, number = pair
+        return post(client, '/staff/flights/new', schedule(number)).status_code
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(create, zip(clients,[710,711]))) == [302,400]
+    assert post(clients[0], '/staff/flights/new',schedule(712,2)).status_code == 302
+
+
+def test_trigger_records_operator_and_external_update_in_same_transaction(app, client):
+    login(client, 'staff','operator@ce.example')
+    for _ in range(2):
+        assert post(client, '/staff/flights/status', {'number':101,'status':'Delayed'}).status_code==302
+    with app.app_context():
+        key = dict(airline='China Eastern',number=101,status='Cancelled')
+        with pytest.raises(RuntimeError):
+            with transaction():
+                execute(Q['status_update'],key)
+                raise RuntimeError('roll back')
+        assert len(execute(Q['status_history'],key))==1
+        execute(Q['status_update'],key)
+        history=execute(Q['status_history'],key)
+        assert [(h['old_status'],h['new_status'],h['changed_by']) for h in history]==[
+            ('Delayed','Cancelled',None),('Upcoming','Delayed','operator@ce.example')]
+    assert b'operator@ce.example' in client.get('/staff/flights/101/passengers').data
+    login(client,'staff','operator@wa.example')
+    assert client.get('/staff/flights/101/passengers').status_code==404

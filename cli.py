@@ -3,8 +3,11 @@ import click
 from db import execute
 
 
-def execute_script(path):
-    script='\n'.join(line for line in path.read_text().splitlines() if not line.lstrip().startswith('--'))
+def execute_script(path, after_marker=None):
+    source = path.read_text()
+    if after_marker:
+        source = source.split(after_marker, 1)[1]
+    script='\n'.join(line for line in source.splitlines() if not line.lstrip().startswith('--'))
     for statement in script.split(';'):
         if statement.strip():execute(statement)
 
@@ -15,6 +18,12 @@ def register_cli(app):
         """Create tables in a NEW empty configured database. Never drops tables."""
         execute_script(Path(app.root_path)/'schema.sql')
         click.echo('Official schema initialized. Choose seed-demo or seed-project2 once, or migrate into this empty target.')
+
+    @app.cli.command('upgrade-flight-tools')
+    def upgrade_flight_tools():
+        """Add waitlists and status history to an existing official database."""
+        execute_script(Path(app.root_path)/'schema.sql', after_marker='-- Optional flight operations')
+        click.echo('Flight tools ready.')
 
     @app.cli.command('seed-demo')
     def seed_demo():
@@ -62,6 +71,10 @@ def register_cli(app):
                 GROUP BY f.airline_name,f.flight_num,a.seats HAVING COUNT(DISTINCT t.ticket_id)>a.seats""")
         except Exception as exc:
             raise click.ClickException('Cannot read the official Waypoint schema. Check DB settings and initialize or migrate a new target using README.') from exc
+        tools = one("""SELECT COUNT(*) AS n FROM information_schema.tables
+            WHERE table_schema=DATABASE() AND table_name IN ('flight_waitlist','flight_status_history')""")
+        if tools['n'] != 2:
+            raise click.ClickException('Run upgrade-flight-tools on this official database before starting the updated app.')
         if ambiguous:raise click.ClickException('Imported agent identity is ambiguous or inconsistent. Resolve with link-purchase-agent before serving agent reports.')
         if shared or overbooked:raise click.ClickException('Multiple owners for one ticket or overbooked flights were found.')
         click.echo('Database ready: '+version+'. Purchase identities and sold-seat capacity verified. Unsold tickets are valid.')
