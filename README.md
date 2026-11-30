@@ -4,6 +4,8 @@ A runnable Flask/MySQL Air Ticket Reservation System with Customer, Booking Agen
 
 ## December live review
 
+[中英文功能清单与七项新增功能演示 / Bilingual feature inventory and seven live demos](docs/FEATURE_GUIDE_ZH_EN.md)
+
 Use the [12-minute demo card](docs/DECEMBER_DEMO_ZH.md) for the five required accounts, live actions, bonus discussion and Brightspace deadline.
 
 ## Current schema baseline
