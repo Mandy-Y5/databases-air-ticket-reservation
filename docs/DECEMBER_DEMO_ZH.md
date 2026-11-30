@@ -1,0 +1,36 @@
+# 12 月现场验收操作卡
+
+**演示时间为 10–15 分钟，包含额外功能说明。** 12 月 8 日和 10 日安排验收。先在[老师的报名表](https://docs.google.com/spreadsheets/d/1pHY-kYlamFNCpWhmyXmXStrBqiV_5XtQH8qq2Lp0K0E/edit?usp=sharing)确认本组时段。按老师通知，将全组代码提交到 Brightspace 的 `part3_project`，须在本组演示开始前完成，最晚 12 月 10 日。若选 12 月 8 日，应在 8 日演示前提交。
+
+## 上场前
+
+按 README 的 Local setup 在独立空库执行 init-db、seed-demo 和 check-db。现场电脑提前装好依赖并启动 MySQL 和网站。种子数据的日期以初始化当天为准，下面的流程自己创建未来航班，可以在任一演示日使用。每次完整排练换一组未用过的机场、飞机和航班编号。
+
+| 身份 | 登录名 | 用途 |
+|---|---|---|
+| Customer | alice@example.com | 自购第一张票 |
+| Customer | bob@example.com | 接收并核对代理代购的第二张票 |
+| Booking agent | agent@example.com | 登录还需输入 ID 1001，可代理 China Eastern |
+| Airline staff · Admin + Operator | admin@ce.example | 新增机场、飞机和航班 |
+| Airline staff · 普通员工 | staff@ce.example | 验证新增机场受限 |
+
+上述五个演示账号密码均为 `password123`。不同身份切换时先退出，或给客户和代理各用一个独立浏览器会话。
+
+## 12 分钟演示顺序
+
+| 时间 | 现场操作 | 给老师看什么 |
+|---|---|---|
+| 0–2 分钟 | 注册新的 Customer，使用虚构资料和有效期在未来的护照。登录，进入 My flights，登出。在同一浏览器重新打开 /customer/flights。 | 新账号可登录，登出后需重新登录。 |
+| 2–3 分钟 | 以普通 Staff 登录，直接访问 /staff/airports。退出后改用 Admin 登录，打开 Airports，添加 DME / Moscow。 | 普通员工看到 403，管理员能在机场目录中看到新记录。 |
+| 3–5 分钟 | 在 Airplanes 新建编号 88、座位数 2 的飞机。用它创建 China Eastern 航班 901，PVG → DME，票价 600、状态 Upcoming。选演示日后两天的 09:00 UTC 起飞，当天 17:00 UTC 抵达。 | 新机场和飞机都能被选中，新航班出现在未来 30 天列表。 |
+| 5–8 分钟 | Alice 搜索新航班，打开两个该航班的购票确认标签页。在第一个页面购买一张。另一个浏览器会话用代理 1001 为 bob@example.com 买第二张。 | 两次购买得到不同票号，客户和代理共用两个座位。 |
+| 8–10 分钟 | 回到 Alice 保留的第二个确认页提交第三笔购票。刷新搜索结果。用 Bob 登录 My flights 核对第二张票。 | 旧页面提交也会被后端拒绝，搜索显示 Sold out。Bob 能看到代理代订的航班。 |
+| 10–12 分钟 | 管理员查看 901 的乘客名单，打开 Revenue comparison。记录 Alice 的直购和 Bob 的代理购票两条路径。 | 名单恰好两人。报表的直购和代理收入各增加 600 美元，代理本单佣金为 60 美元。可在购票前记录基准金额以便比较。 |
+
+## 额外功能和代码审查
+
+- **可视化**：在 Revenue comparison 的环形图上指向两类收入，再与下方同一期间的数字核对。正常使用 Chart.js CDN；网络不可用时使用提交包中的同版本副本。
+- **防止重复出售最后一席**：展示刚才仍打开的旧确认页，再打开 services.py 的 purchase_page、queries.py 的 lock_flight 和 tests/test_waypoint.py 的 test_concurrent_last_seat。解释为何两个同时到达的请求最多卖出剩下的一席。
+- **请求保护**：auth.py 中的权限检查与 CSRF 校验保护写操作；用普通员工和管理员访问同一机场管理页演示差异。区分课程必做的访问控制与实现中的额外保护。老师按实际展示决定加分。
+- **现场追问**：按老师指定的用例操作。可演示已起飞航班无法购买、未获航司授权的代理无法代购，以及售罄后乘客名单没有增加。准备打开 schema.sql、USE_CASES.md 和 tests/test_waypoint.py 对照解释。
+- **可执行性与署名**：提交前从最终 ZIP 解压，在独立数据库按 README 启动。保留第三方许可证及贡献表中的 AI 协助说明，两人补全真实分工，并准备解释自己负责的代码。现场基础分 80，每个问题扣 1–2 分；额外功能由老师评定，之后还会检查代码、可执行性及相似度。

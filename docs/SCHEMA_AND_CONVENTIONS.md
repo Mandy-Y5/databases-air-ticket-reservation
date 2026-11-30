@@ -24,4 +24,4 @@ Completed journeys use Arrived/completed and arrival dates for frequent-customer
 
 ## Source and deployment limits
 
-Charts/fonts use pinned/public CDNs; tables remain usable without them. Local demo is supported by the assignment. The official schema is now available; the previously disclosed missing-official-DDL limitation is resolved. Small type/encoding/date modifications remain explicit and are not claimed to be byte-identical teacher DDL. Follow actual course AI-use, team-plan, evaluation and demonstration requirements; automated tests cannot guarantee a grade.
+Charts use a pinned CDN with a bundled Chart.js fallback. Fonts have system fallbacks. Local demo is supported by the assignment. The official schema is now available; the previously disclosed missing-official-DDL limitation is resolved. Small type/encoding/date modifications remain explicit and are not claimed to be byte-identical teacher DDL. Follow actual course AI-use, team-plan, evaluation and demonstration requirements; automated tests cannot guarantee a grade.

@@ -2,6 +2,10 @@
 
 A runnable Flask/MySQL Air Ticket Reservation System with Customer, Booking Agent and Airline Staff roles. The frontend is responsive Jinja/CSS/Chart.js; all writes, roles and airline scope are validated by the backend.
 
+## December live review
+
+Use the [12-minute demo card](docs/DECEMBER_DEMO_ZH.md) for the five required accounts, live actions, bonus discussion and Brightspace deadline.
+
 ## Current schema baseline
 
 The user-supplied **professor official Part 2 answer** is retained in reference/Professor_Part2_Official.sql. The application uses its eleven core table names, column lists, primary keys and foreign keys, including INT flight numbers and the separate ticket / purchases model. Small compatibility differences and two mapping tables are explicitly documented in docs/OFFICIAL_SCHEMA_ALIGNMENT.md. The earlier student Project 2 files and professor Project 1 PDFs are supporting/historical references.
@@ -84,7 +88,7 @@ export TEST_DB_NAME=waypoint_test_official
 python -m pytest tests -q -p no:cacheprovider
 ```
 
-Tests DROP/recreate only the deliberately guarded test database. Do not use a database containing wanted data. Latest results: **54 passed on MySQL 8.0.46; 54 passed on MariaDB 10.4.28**. Cases cover all role pages, negative authorization, date boundaries, original dataset, exact report totals, real server PREPARE, official unsold inventory, duplicate numeric agent IDs, migration collision/truncation and both last-seat paths.
+Tests DROP/recreate only the deliberately guarded test database. Do not use a database containing wanted data. Latest results: **55 passed on MySQL 8.0.46; 55 passed on MariaDB 10.4.28**. Cases cover all role pages, negative authorization, date boundaries, original dataset, exact report totals, real server PREPARE, official unsold inventory, duplicate numeric agent IDs, migration collision/truncation and both last-seat paths.
 
 ## Submission and collaboration documents
 

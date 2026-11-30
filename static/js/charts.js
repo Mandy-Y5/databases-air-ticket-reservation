@@ -1,4 +1,4 @@
-/* Chart.js comes from the requested pinned CDN; tables always remain accessible. */
+/* Report tables are available while Chart.js loads. */
 function renderCharts(){
   if(typeof Chart==='undefined'){
     for(const canvas of document.querySelectorAll('[data-chart]')){
@@ -21,4 +21,12 @@ function renderCharts(){
         scales:pie?{}:{x:{grid:{display:false},border:{display:false},ticks:{font:{family:'IBM Plex Mono',size:10},maxRotation:0,callback:function(v){return compact(this.getLabelForValue(v));}}},y:{beginAtZero:true,border:{display:false},grid:{color:'#EDF0F4'},ticks:{precision:0,padding:10,font:{family:'IBM Plex Mono',size:10}}}}}});
   }
 }
-renderCharts();
+if (typeof Chart !== 'undefined' || !document.querySelector('[data-chart]')) {
+  renderCharts();
+} else {
+  const fallback = document.createElement('script');
+  fallback.src = document.currentScript.dataset.localChart;
+  fallback.onload = renderCharts;
+  fallback.onerror = renderCharts;
+  document.head.appendChild(fallback);
+}

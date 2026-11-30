@@ -365,7 +365,8 @@ def test_part3_staff_default_upcoming_window_and_optional_views(client,app):
     body=client.get('/staff/flights').data
     assert b'>101<' in body and b'>102<' in body
     assert all(number not in body for number in [b'>200<',b'>1001<',b'>103<',b'>201<'])
-    assert b'>200<' in client.get('/staff/flights?view=all').data
+    all_flights = client.get('/staff/flights?view=all').data
+    assert all(number in all_flights for number in [b'>200<', b'>1001<', b'>103<'])
     assert b'>200<' in client.get('/staff/flights?view=current').data
     assert b'>1001<' in client.get('/staff/flights?view=past').data
     assert b'>103<' in client.get('/staff/flights?start='+str(today())+'&end='+str(today()+timedelta(days=70))).data
@@ -540,3 +541,43 @@ def test_legacy_migrator_refuses_already_official_source_without_losing_inventor
         with pytest.raises(ValueError,match='already uses official'):read_source(get_db())
         assert one('SELECT COUNT(*) AS n FROM ticket')['n']==60
         assert one('SELECT COUNT(*) AS n FROM purchases')['n']==60
+
+
+def test_final_demo_two_seats_shared_by_customer_and_agent(app, client):
+    # A single new flight ties the professor's demo steps to the same inventory.
+    registration = customer_fields()
+    assert post(client, '/auth/register', registration).status_code == 302
+    assert login(client, identity=registration['email']).status_code == 302
+    assert client.get('/customer/flights').status_code == 200
+    assert post(client, '/auth/logout').status_code == 302
+    assert '/auth/login' in client.get('/customer/flights').location
+
+    airport = {'name': 'DME', 'city': 'Moscow'}
+    assert login(client, 'staff', 'staff@ce.example').status_code == 302
+    assert post(client, '/staff/airports', airport).status_code == 403
+    assert login(client, 'staff', 'admin@ce.example').status_code == 302
+    assert post(client, '/staff/airports', airport).status_code == 302
+    assert post(client, '/staff/airplanes', {'plane': '88', 'seats': '2'}).status_code == 302
+    departure = now() + timedelta(days=2)
+    flight = {'airline': 'China Eastern', 'number': '901'}
+    schedule = dict(flight, source='PVG', destination='DME', plane='88', status='Upcoming',
+                    price='600', departure=departure.strftime('%Y-%m-%dT%H:%M'),
+                    arrival=(departure + timedelta(hours=8)).strftime('%Y-%m-%dT%H:%M'))
+    assert post(client, '/staff/flights/new', schedule).status_code == 302
+
+    agent = app.test_client()
+    assert login(agent, 'agent', 'agent@example.com').status_code == 302
+    assert login(client, identity='alice@example.com').status_code == 302
+    assert post(client, '/customer/purchase', flight).status_code == 302
+    assert post(agent, '/agent/purchase', dict(flight, customer='bob@example.com')).status_code == 302
+    rejected = post(client, '/customer/purchase', flight)
+    assert rejected.status_code == 400 and b'sold out' in rejected.data
+    with app.app_context():
+        buyers = execute("""
+            SELECT p.customer_email, p.booking_agent_email FROM purchase_details p
+            JOIN ticket t ON t.ticket_id = p.ticket_id
+            WHERE t.airline_name = %(airline)s AND t.flight_num = %(number)s
+            ORDER BY p.customer_email
+        """, flight)
+        assert [(r['customer_email'], r['booking_agent_email']) for r in buyers] == [
+            ('alice@example.com', None), ('bob@example.com', 'agent@example.com')]

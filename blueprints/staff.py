@@ -23,7 +23,7 @@ def flights():
     if view not in ('all','upcoming','past','current'):raise InputError('view','Choose a valid flight view.')
     default_start=today()-relativedelta(years=1) if view in ('past','current') else today()
     default_end=today()+timedelta(days=1) if view=='past' else today()+timedelta(days=30)
-    start,end,_=date_range(default_start,default_end)
+    start,end,_=date_range(None,None) if view=='all' else date_range(default_start,default_end)
     rows=execute(Q['staff_flights'],dict(scope(),**source_filters(),view=view,start=start,end=end))
     return render_template('staff_flights.html',title='Flight operations',subtitle='Your airline. Every flight. One place.',rows=rows,view=view,statuses=STATUSES)
 
