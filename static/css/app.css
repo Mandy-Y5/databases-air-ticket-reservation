@@ -28,7 +28,7 @@
   color: white;
 }
 .hero-copy h1, .planner-cover h1, .dashboard-banner h2 {
-  font-family: Georgia, 'Times New Roman', serif; font-weight: 400; letter-spacing: -.048em;
+  font-family:var(--display); font-weight:700; letter-spacing: -.048em;
 }
 .hero-copy h1 { font-size: clamp(48px,6vw,82px); max-width: 12ch; line-height: .97; }
 .hero-copy p, .planner-cover p, .dashboard-banner p { color: #e3edf1; }
@@ -49,7 +49,7 @@
 .planner-form input,.planner-form select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid #adbec5; border-radius: 8px; color: var(--ink); background: white; }
 .planner-links { margin: 0 0 22px; }
 .stat-readout { display: flex; align-items: baseline; flex-wrap: wrap; gap: 14px; }
-.stat-readout strong { font: 500 52px/1.2 Georgia,serif; color: #16595d; }
+.stat-readout strong { font: 500 52px/1.2 var(--font); color: #16595d; }
 .mystery-ticket { border: 1px solid var(--border); margin: 14px 0; background: white; overflow: hidden; }
 .mystery-ticket summary { list-style-position: inside; cursor: pointer; padding: 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .mystery-ticket summary > span:first-child { margin-right: auto; font-weight: 600; }
@@ -72,16 +72,16 @@
 
 /* Local typography and frosted controls. Opaque fills remain legible without blur. */
 @font-face {font-family:"DM Sans";src:url("../fonts/dm-sans.woff2") format("woff2");font-weight:100 1000;font-display:swap}
-@font-face {font-family:"Instrument Serif";src:url("../fonts/instrument-serif.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face {font-family:"Bricolage Grotesque";src:url("../fonts/bricolage-grotesque.woff2") format("woff2");font-weight:200 800;font-display:swap}
 :root {
   --font:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  --display:"Instrument Serif",Georgia,serif;
+  --display:"Bricolage Grotesque",var(--font);
   --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
   --bg:#eff3f4;--navy:#184457;--ink:#112833;--muted:#495e67;
 }
 .hero-copy h1,.workspace-search .hero-copy h1,.planner-cover h1,.dashboard-banner h2,
 .page-heading h1,.auth-form-heading h1,.auth-intro h2 {
-  font-family:var(--display);font-weight:400;letter-spacing:-.035em;
+  font-family:var(--display);font-weight:700;letter-spacing:-.035em;
 }
 .page-heading h1 {font-size:clamp(35px,4vw,54px);line-height:1.04}
 .auth-form-heading h1 {font-size:clamp(46px,4.8vw,72px);line-height:1.02;margin:0 0 10px}
@@ -203,7 +203,7 @@
   box-shadow:var(--glass-depth);border:1px solid #ffffffcf;
 }
 .overview-cover::before {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#0c2135dc 0,#142a4199 36%,#06152b0a 78%)}
-.overview-cover h1 {font:400 clamp(46px,5.25vw,84px)/.98 var(--display);letter-spacing:-.038em;color:white;margin:0}
+.overview-cover h1 {font:700 clamp(46px,5.25vw,84px)/.98 var(--display);letter-spacing:-.038em;color:white;margin:0}
 .overview-airline {font-size:14px;letter-spacing:.035em;color:#e7f6fa;margin:0 0 11px}
 .overview-actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
 .overview-actions .cover-action {background:#ffffffeb;color:#193c47;border-color:#ffffffed}
@@ -211,10 +211,10 @@
 .overview-actions .button:hover {box-shadow:0 2px 10px #09202d55,inset 0 0 0 1px white}
 .dashboard-body :is(.panel,.flight-card,.search-card,.kpi-card,.mystery-ticket) {border-radius:19px}
 .dashboard-body .kpi-card {background:linear-gradient(125deg,#ffffffde,#eff9f9aa);font-variant-numeric:tabular-nums}
-.dashboard-body .kpi-card strong,.dashboard-body .stat-readout strong {font-family:var(--display);font-weight:400;letter-spacing:-.02em}
+.dashboard-body .kpi-card strong,.dashboard-body .stat-readout strong {font-family:var(--font);font-weight:600;letter-spacing:-.02em}
 .dashboard-body .kpi-card>strong {font-size:clamp(30px,3vw,44px)}
 .dashboard-body .kpi-label,.dashboard-body .kpi-note {font-family:var(--font);font-size:12px;letter-spacing:0}
-.dashboard-body .panel-heading h2,.dashboard-body .planner-panel h2 {font:400 clamp(24px,2.1vw,34px)/1.1 var(--display);letter-spacing:-.02em}
+.dashboard-body .panel-heading h2,.dashboard-body .planner-panel h2 {font:700 clamp(24px,2.1vw,34px)/1.1 var(--display);letter-spacing:-.02em}
 .dashboard-body .page-tabs {flex-wrap:wrap;gap:4px;border:1px solid #ffffffd9;border-radius:18px;background:#e2ecebc9;padding:5px;width:fit-content;max-width:100%}
 .dashboard-body .page-tabs a {min-height:40px;display:inline-flex;align-items:center;padding:8px 14px;border:0;border-radius:14px;font-size:13px;color:#355460}
 .dashboard-body .page-tabs a.active {background:#fffffff0;box-shadow:0 2px 7px #2044511f;color:#163c48}
@@ -277,7 +277,7 @@
 }
 .search-container .flight-card-top {background:linear-gradient(105deg,#f3faff70,#cde0ee5c);border-bottom:1px solid #89a6b43d}
 .search-container .airline-mark {background:#e6f3f8bf;border:1px solid #ffffffcf}
-.search-container .results-heading h2 {font:400 clamp(32px,3.2vw,46px)/1.12 var(--display)}
+.search-container .results-heading h2 {font:700 clamp(32px,3.2vw,46px)/1.12 var(--display)}
 .search-container .mono {font-family:var(--font);font-variant-numeric:tabular-nums}
 .search-container .search-footnote,.search-container .results-count {color:#40586b}
 @media(max-width:650px){
@@ -287,4 +287,45 @@
 @media(prefers-reduced-transparency:reduce){
   .search-container .search-card,.search-container .flight-card {background:#f3f8fb;backdrop-filter:none;-webkit-backdrop-filter:none}
   .search-container .search-tabs a.active,.search-container .search-form .field input {background:#fff}
+}
+
+/* Let the available workspace width decide when the search can sit beside the image. */
+.search-container {container-type:inline-size;padding-top:clamp(16px,2vw,32px)}
+.search-split {display:grid;gap:14px;align-items:stretch}
+.search-split .public-hero {border-radius:22px;display:flex;align-items:flex-end}
+.search-split .hero-inner,.workspace-search .search-split .hero-inner {
+  min-height:170px;padding:24px;width:100%;align-items:flex-end;
+}
+.search-split .hero-copy h1,.workspace-search .search-split .hero-copy h1 {
+  font:730 clamp(34px,4.4vw,64px)/1.02 var(--display);letter-spacing:-.04em;margin:0 0 12px;
+}
+.search-split .search-card {margin-top:0;align-self:stretch}
+.search-split .search-footnote {margin-top:auto}
+@container (min-width:800px){
+  .search-split {grid-template-columns:minmax(0,.77fr) minmax(0,1.23fr)}
+  .search-split .hero-inner,.workspace-search .search-split .hero-inner {min-height:300px;padding:clamp(24px,3vw,46px)}
+  .search-split .search-card {display:flex;flex-direction:column}
+  .search-container .search-split .search-form,.search-container .search-split .search-form:not(:has(.search-swap)) {
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px 22px;
+  }
+  .search-container .search-split .search-form>.field {grid-column:auto}
+  .search-split .search-form .search-swap {display:none}
+  .search-split .search-form .button {min-width:0}
+  .search-split .search-tabs {padding:7px 10px;gap:2px}
+  .search-split .search-tabs a {padding:8px 10px}
+}
+.overview-grid {display:grid;gap:16px;margin-bottom:22px;container-type:inline-size}
+.overview-grid .overview-cover,.overview-grid .kpi-grid {margin:0}
+@media(min-width:1080px){
+  .overview-grid {grid-template-columns:minmax(0,1.7fr) minmax(245px,.8fr)}
+  .overview-grid .overview-cover {min-height:300px}
+  .overview-grid .overview-cover h1 {font-size:clamp(42px,4.6vw,72px)}
+  .overview-grid .kpi-grid {grid-template-columns:1fr;gap:10px}
+  .overview-grid .kpi-card {display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:3px 10px;padding:15px 18px}
+  .overview-grid .kpi-card>strong {grid-column:2;grid-row:1/3;align-self:center;font-size:clamp(22px,2.1vw,34px);margin:0}
+  .overview-grid .kpi-decoration {display:none}
+}
+@media(max-width:650px){
+  .search-split .hero-inner,.workspace-search .search-split .hero-inner {min-height:130px;padding:20px}
+  .overview-cover h1,.auth-form-heading h1 {font-size:clamp(34px,9vw,46px)}
 }
