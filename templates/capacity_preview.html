@@ -1,0 +1,10 @@
+{% extends 'layout_dashboard.html' %}
+{% block page %}<section class="panel planner-panel"><h2>{{ flight.airline_name }} {{ flight.flight_num }} · {{ flight.departure_airport }} → {{ flight.arrival_airport }}</h2>
+<p>Assigned aircraft {{ flight.airplane_id }} · {{ flight.seats }} seats · {{ sold }} sold · {{ waiting }} waiting</p>
+<form class="planner-form"><label>Try an aircraft<select name="plane">{% for p in planes %}<option value="{{ p.airplane_id }}" {% if candidate.airplane_id==p.airplane_id %}selected{% endif %}>Aircraft {{ p.airplane_id }} · {{ p.seats }} seats</option>{% endfor %}</select></label><button class="button">Compare capacity</button></form></section>
+<section class="panel planner-panel"><div class="stat-readout"><strong>{{ fits }}</strong><span>waitlisted travelers could fit</span></div>
+<p>{{ waiting-fits }} would remain on the list. Candidate capacity: {{ candidate.seats }} seats.</p>
+{% if conflict %}<p class="inline-alert error">Aircraft overlaps flight {{ conflict.flight_num }}.</p>{% endif %}
+{% if sold > candidate.seats %}<p class="inline-alert error">This aircraft has fewer seats than confirmed bookings.</p>{% endif %}
+{% if eligible %}<p>This aircraft is available in the scheduled interval.</p>{% elif not conflict and sold<=candidate.seats %}<p>This flight is closed for sales.</p>{% endif %}
+<p class="small-note">Simulation only. Aircraft assignment, queue positions and tickets stay as booked.</p></section>{% endblock %}

@@ -204,3 +204,49 @@ def agent_access():
             return redirect(url_for('staff.agent_access'))
         except InputError as e:g.errors[e.field]=str(e)
     return render_template('agent_access.html',title='Booking agent access',subtitle='Build your airline’s trusted booking network.',rows=execute(Q['assigned_agents'],scope())),400 if g.errors else 200
+
+
+@bp.get('/flights/<int:number>/delay-preview')
+@login_required('staff')
+def delay_preview(number):
+    key = dict(scope(), number=number)
+    flight = one(Q['own_flight'], key)
+    if not flight:
+        abort(404)
+    try:
+        delay = int(request.args.get('minutes','90'))
+        if not 0 <= delay <= 1440:
+            raise ValueError
+    except ValueError:
+        raise InputError('minutes','Choose a delay between 0 and 1,440 minutes.')
+    groups = execute(Q['connection_impact'], dict(key, arrival=flight['arrival_time'],
+                                                  destination=flight['arrival_airport']))
+    for group in groups:
+        group['revised'] = group['scheduled_minutes'] - delay
+    affected = sum(row['travelers'] for row in groups if row['revised'] < 60)
+    return render_template('delay_preview.html', title='Connection impact', flight=flight, delay=delay,
+                           affected=affected, groups=groups)
+
+
+@bp.get('/flights/<int:number>/capacity-preview')
+@login_required('staff')
+@permission_required('Admin')
+def capacity_preview(number):
+    key = dict(scope(), number=number)
+    flight = one(Q['flight'], key)
+    if not flight:
+        abort(404)
+    planes = execute(Q['planes'], key)
+    selected = request.args.get('plane', str(flight['airplane_id']))
+    candidate = next((p for p in planes if str(p['airplane_id'])==selected), None)
+    if not candidate:
+        raise InputError('plane','Choose an airplane from your own fleet.')
+    sold = flight['seats']-flight['remaining']
+    waiting = one(Q['waitlist_count'],key)['n']
+    conflict = one(Q['schedule_conflict'],dict(key, plane=candidate['airplane_id'],
+                   departure=flight['departure_time'], arrival=flight['arrival_time']))
+    eligible = (not conflict and candidate['seats']>=sold and flight['departure_time']>now()
+                and flight['status'].lower() in ('upcoming','delayed'))
+    fits = min(waiting, max(0,candidate['seats']-sold)) if eligible else 0
+    return render_template('capacity_preview.html',title='Aircraft capacity preview',flight=flight, sold=sold,
+        waiting=waiting, planes=planes, candidate=candidate, conflict=conflict, fits=fits, eligible=eligible)

@@ -666,3 +666,65 @@ def test_trigger_records_operator_and_external_update_in_same_transaction(app, c
     assert b'operator@ce.example' in client.get('/staff/flights/101/passengers').data
     login(client,'staff','operator@wa.example')
     assert client.get('/staff/flights/101/passengers').status_code==404
+
+
+def test_weekend_reveal_and_both_leg_constraints(app, client):
+    from planner_demo import add_planner_demo
+    with app.app_context():
+        friday = add_planner_demo()
+    query = dict(friday=str(friday), origin='Shanghai', deadline='22:00', budget='750')
+    login(client)
+    def page(**updates):
+        return client.get('/weekend', query_string=dict(query, **updates))
+    result = page()
+    assert result.status_code==200 and b'<details' in result.data
+    assert b'number=9701' in result.data and b'number=9702' in result.data
+    assert b'number=9702' not in page(budget='749.99').data
+    assert b'number=9702' not in page(deadline='15:59').data
+    assert page(budget='NaN').status_code==400
+    assert page(friday=str(friday+timedelta(days=1))).status_code==400
+    login(client,'agent','global@example.com')
+    assert b'number=9701' not in page().data
+    with app.app_context():
+        # Sell the final seat on the return only. The outbound still has six seats.
+        execute("UPDATE flight SET airplane_id=98 WHERE airline_name='China Eastern' AND flight_num=9702")
+        ticket = execute(Q['insert_ticket'],dict(airline='China Eastern',number=9702))['lastrowid']
+        execute(Q['insert_purchase'],dict(ticket_id=ticket,customer='bob@example.com',agent_id=None,purchase_date=today()))
+    login(client)
+    assert b'number=9702' not in page().data
+
+
+def test_delay_uses_next_segment_and_private_aggregate(app,client):
+    from planner_demo import add_planner_demo
+    with app.app_context():
+        add_planner_demo()
+    login(client,'staff','staff@ce.example')
+    path='/staff/flights/9703/delay-preview'
+    response=client.get(path+'?minutes=90')
+    assert response.status_code==200 and b'110 min' in response.data and b'20 min' in response.data
+    assert b'<strong>1</strong>' in response.data and b'bob@example.com' not in response.data
+    assert b'<strong>0</strong>' in client.get(path+'?minutes=50').data
+    assert client.get(path+'?minutes=-1').status_code==400
+    login(client,'staff','staff@wa.example')
+    assert client.get(path).status_code==404
+
+
+def test_capacity_preview_is_admin_only_and_read_only(app,client):
+    from planner_demo import add_planner_demo
+    with app.app_context():
+        add_planner_demo()
+    route='/staff/flights/9703/capacity-preview'
+    login(client,'staff','operator@ce.example')
+    assert client.get(route).status_code==403
+    login(client,'staff','admin@ce.example')
+    assert b'<strong>0</strong>' in client.get(route).data
+    assert b'<strong>1</strong>' in client.get(route+'?plane=99').data
+    assert client.get(route+'?plane=999').status_code==400
+    with app.app_context():
+        key=dict(airline='China Eastern',number=9703)
+        flight=one(Q['own_flight'],key)
+        assert flight['airplane_id']==98 and one(Q['waitlist_count'],key)['n']==1
+        execute(Q['create_flight'],dict(key,number=9750,source='PVG',destination='LAX',plane=99,
+            departure=flight['departure_time'],arrival=flight['arrival_time'],price=99,status='Upcoming'))
+    response=client.get(route+'?plane=99')
+    assert b'<strong>0</strong>' in response.data and b'overlaps flight 9750' in response.data

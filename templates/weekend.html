@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon %}
+{% macro planner() %}
+<div class="planner-wrap"><header class="planner-cover"><h1>Weekend roulette</h1><p>Pick a budget. Reveal a round trip from live flights.</p></header>
+<section class="panel planner-panel"><form method="get" class="planner-form">
+<label>Leaving from<input name="origin" value="{{ origin }}" placeholder="Shanghai or PVG" required maxlength="50"></label>
+<label>Weekend starting Friday<input type="date" name="friday" value="{{ selected }}" required></label>
+<label>Home by Sunday · UTC<input type="time" name="deadline" value="{{ deadline }}" required></label>
+<label>Total budget · USD<input type="number" name="budget" value="{{ budget }}" min="0.01" step="0.01" required></label>
+<button class="button button-amber">Find trips {{ icon('arrow',16) }}</button></form>
+{% if error %}<p role="alert" class="inline-alert error">{{ error }}</p>{% endif %}</section>
+{% if searched and not error %}<h2>{{ rows|length }} round-trip options</h2>
+{% for r in rows %}<details class="mystery-ticket"><summary><span>Round trip from {{ r.origin }} <small>{{ r.stay_minutes//60 }}h {{ r.stay_minutes%60 }}m at destination</small></span><strong>USD {{ r.total|usd }}</strong><span class="reveal">Reveal trip</span></summary>
+<div class="ticket-reveal"><h2>{{ r.city }} · {{ r.destination }}</h2><p>{{ r.outbound_airline }} {{ r.outbound_number }} departs {{ r.depart }} UTC. {{ r.return_airline }} {{ r.return_number }} arrives home {{ r.home_at }} UTC.</p>
+{% if g.user and g.user.role in ('customer','agent') %}<p>Book each leg separately. Availability is checked at purchase.</p>
+<a class="button" href="{{ url_for(g.user.role+'.purchase',airline=r.outbound_airline,number=r.outbound_number) }}">Outbound flight</a>
+<a class="button button-secondary" href="{{ url_for(g.user.role+'.purchase',airline=r.return_airline,number=r.return_number) }}">Return flight</a>
+{% elif not g.user %}<a class="button" href="{{ url_for('auth_routes.login') }}">Sign in to book</a>{% endif %}</div></details>
+{% else %}<p class="panel planner-panel">No bookable pair fits this weekend. Try a different origin, later return time or higher budget.</p>{% endfor %}{% endif %}</div>
+{% endmacro %}
+{% block content %}{{ planner() }}{% endblock %}
+{% block dashboard_content %}{{ planner() }}{% endblock %}

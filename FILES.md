@@ -82,6 +82,11 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `templates/auth.html` | Shared split-screen authentication design, role selector and complete form fields. |
 | `templates/alternatives.html` | Available substitute departures, fare differences and booking links. |
 | `templates/waitlist.html` | Private queue position and customer join/leave controls. |
+| `planner_demo.py` | Optional atomic sample inventory for all three planners. |
+| `templates/weekend.html` | Budget and weekend search, accessible trip reveal and booking links. |
+| `templates/delay_preview.html` | Aggregate transfer-time preview for airline staff. |
+| `templates/capacity_preview.html` | Admin-only fleet simulation with conflicts, capacity and queue demand. |
+| `static/images/orbit.jpg` | Locally packaged NASA night photograph credited in README. |
 | `templates/base.html` | HTML head, fonts/CDN, public header/footer or authenticated sidebar shell, shared flash messages. |
 | `templates/commission.html` | Agent commission page specialization of analytics. |
 | `templates/create_flight.html` | Admin flight form with own fleet, global airports, UTC timestamps, price and initial status. |

@@ -33,6 +33,17 @@ def register_cli(app):
         except Exception:get_db().rollback();raise
         click.echo('Seeded 24 flights / 60 purchases. Demo password: password123.')
 
+    @app.cli.command('seed-planner-demo')
+    def seed_planner_demo():
+        """Add the optional classroom scenario after seed-demo, once."""
+        from pymysql.err import IntegrityError
+        from planner_demo import add_planner_demo
+        try:
+            friday = add_planner_demo()
+        except IntegrityError as exc:
+            raise click.ClickException('Use the rolling demo dataset. Aircraft 98/99 and flights 9701–9704 must be unused. No scenario rows were added.') from exc
+        click.echo(f'Weekend search: PVG, Friday {friday}, USD 800, Sunday 22:00 UTC. Staff previews: flight 9703, aircraft 99.')
+
     @app.cli.command('seed-project2')
     def seed_project2():
         """Import the user's original Project 2 rows into an initialized EMPTY schema."""

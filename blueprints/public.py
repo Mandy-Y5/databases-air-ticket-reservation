@@ -39,3 +39,40 @@ def alternatives(airline, number):
     if not flight:
         abort(404)
     return render_template('alternatives.html', flight=flight, rows=execute(Q['alternatives'], key))
+
+
+@bp.get('/weekend')
+def weekend():
+    from decimal import Decimal, InvalidOperation
+    from secrets import SystemRandom
+    from services import today
+
+    day = today()
+    friday = day + timedelta(days=4-day.weekday())
+    selected = request.args.get('friday', friday.isoformat())
+    origin = request.args.get('origin', '').strip()
+    deadline = request.args.get('deadline', '22:00')
+    budget = request.args.get('budget', '800')
+    rows = []
+    error = None
+    if request.args:
+        try:
+            start = parse_date(selected)
+            if start.weekday()!=4:
+                raise ValueError('Select a Friday for your departure weekend.')
+            cutoff = datetime.strptime(deadline, '%H:%M').time()
+            end = datetime.combine(start+timedelta(days=2), cutoff)
+            amount = Decimal(budget)
+            if not amount.is_finite() or not 0 < amount <= 199999999 or amount.as_tuple().exponent < -2:
+                raise ValueError('Enter a positive total budget with up to two decimal places.')
+            if not origin or len(origin)>50:
+                raise ValueError('Enter a departure airport or city.')
+            rows = execute(Q['weekend_pairs'], dict(start=start, end=end, budget=amount, origin=origin,
+                now=now(), agent=g.user['identity'] if g.user and g.user['role']=='agent' else None))
+            SystemRandom().shuffle(rows)
+        except (InvalidOperation, OverflowError):
+            error = 'Check the weekend dates and total budget.'
+        except ValueError as exc:
+            error = str(exc) if str(exc).startswith(('Select ', 'Enter ')) else 'Choose a valid Friday and Sunday return time.'
+    return render_template('weekend.html', selected=selected, origin=origin, budget=budget, deadline=deadline,
+                           rows=rows, searched=bool(request.args), error=error), 400 if error else 200

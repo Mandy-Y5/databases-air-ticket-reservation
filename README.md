@@ -47,6 +47,16 @@ Sold-out search results link to customer waitlists and a 72-hour alternative-fli
 
 For an existing official-schema installation, point the environment at that database and run `python -m flask --app app upgrade-flight-tools` followed by `python -m flask --app app check-db` before restarting the site. Fresh installations receive the additions through init-db. Use MySQL 8.0.29+ or the tested MariaDB 10.4.28 and an installer account with table creation and TRIGGER privileges. Status history starts at installation.
 
+## Trip and operations planners
+
+Weekend roulette finds live round trips departing Friday or later and returning by the selected Sunday cutoff in UTC. Both flights must have seats and fit the combined budget. The page shuffles up to twelve qualifying low-fare pairs and reveals flight details on demand. Each leg has its own booking confirmation.
+
+Open a staff passenger manifest to access Connection impact. It uses aggregate counts for the next booked flight within 24 hours, at the same arrival airport, and a 60-minute classroom transfer threshold. Admins can use Compare aircraft capacity to model waitlist demand against available aircraft. Both previews are read-only.
+
+After seed-demo, optionally run `python -m flask --app app seed-planner-demo` once in your rehearsal database. This adds two planes, four future flights, two tickets and one waitlist entry in one transaction. It prints the Friday to select for the weekend example. See the [classroom demo card](docs/DECEMBER_DEMO_ZH.md).
+
+Nighttime Earth photograph: NASA / Expedition 40, Reid Wiseman, frame [ISS040-E-090540](https://images.nasa.gov/details/iss040e090540). The image is included locally.
+
 ## Demo logins
 
 All rolling-demo passwords: **password123**.
@@ -94,7 +104,7 @@ export TEST_DB_NAME=waypoint_test_official
 python -m pytest tests -q -p no:cacheprovider
 ```
 
-Tests DROP/recreate only the deliberately guarded test database. Do not use a database containing wanted data. Latest results: **59 passed on MySQL 8.0.46; 59 passed on MariaDB 10.4.28**. Cases cover all role pages, negative authorization, date boundaries, original dataset, exact report totals, real server PREPARE, official unsold inventory, duplicate numeric agent IDs, migration collision/truncation and both last-seat paths.
+Tests DROP/recreate only the deliberately guarded test database. Do not use a database containing wanted data. Latest results: **62 passed on MySQL 8.0.46; 62 passed on MariaDB 10.4.28**. Cases cover all role pages, negative authorization, date boundaries, original dataset, exact report totals, real server PREPARE, official unsold inventory, duplicate numeric agent IDs, migration collision/truncation and both last-seat paths.
 
 ## Submission and collaboration documents
 

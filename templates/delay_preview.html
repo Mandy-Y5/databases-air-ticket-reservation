@@ -1,0 +1,7 @@
+{% extends 'layout_dashboard.html' %}
+{% block page %}<section class="panel planner-panel"><h2>{{ flight.airline_name }} {{ flight.flight_num }} · {{ flight.arrival_airport }}</h2>
+<p>Scheduled arrival {{ flight.arrival_time }} UTC. Preview the next booked departure within 24 hours for each traveler connecting at this airport.</p>
+<form class="planner-form"><label>Arrival delay · minutes<input name="minutes" type="number" min="0" max="1440" value="{{ delay }}" required></label><button class="button">Preview delay</button></form></section>
+<section class="panel planner-panel"><div class="stat-readout"><strong>{{ affected }}</strong><span>travelers with less than 60 minutes to connect</span></div>
+{% if groups %}<div class="table-scroll"><table><thead><tr><th>Scheduled transfer</th><th>After delay</th><th>Travelers</th></tr></thead><tbody>{% for r in groups %}<tr><td>{{ r.scheduled_minutes }} min</td><td>{{ r.revised }} min{% if r.revised < 0 %} · departure missed{% elif r.revised < 60 %} · tight connection{% endif %}</td><td>{{ r.travelers }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>No matching onward bookings.</p>{% endif %}<p class="small-note">60 minutes is the demo planning threshold. This preview keeps the published schedule intact.</p></section>{% endblock %}

@@ -193,3 +193,49 @@ define('my_waitlist', 'Show the signed-in traveler their saved waitlist entries.
     SELECT f.airline_name,f.flight_num,f.departure_time,f.status FROM flight_waitlist w
     JOIN flight f ON f.airline_name=w.airline_name AND f.flight_num=w.flight_num
     WHERE w.customer_email=%(identity)s ORDER BY f.departure_time DESC""")
+
+define('connection_impact', 'Count next same-airport connections by scheduled transfer time, without exposing passengers.', """
+    WITH travelers AS (
+        SELECT DISTINCT p.customer_email FROM ticket t JOIN purchases p USING(ticket_id)
+        WHERE t.airline_name=%(airline)s AND t.flight_num=%(number)s
+    ), segments AS (
+        SELECT DISTINCT p.customer_email, f.airline_name, f.flight_num, f.departure_airport, f.departure_time
+        FROM travelers v JOIN purchases p ON p.customer_email=v.customer_email
+        JOIN ticket t ON t.ticket_id=p.ticket_id
+        JOIN flight f ON f.airline_name=t.airline_name AND f.flight_num=t.flight_num
+        WHERE f.departure_time >= %(arrival)s AND f.departure_time <= DATE_ADD(%(arrival)s, INTERVAL 1 DAY)
+        AND f.status <> 'Cancelled'
+    ), ranked AS (
+        SELECT segments.*, ROW_NUMBER() OVER (
+            PARTITION BY customer_email ORDER BY departure_time,airline_name,flight_num
+        ) AS sequence_num FROM segments
+    )
+    SELECT TIMESTAMPDIFF(MINUTE,%(arrival)s,departure_time) AS scheduled_minutes, COUNT(*) AS travelers
+    FROM ranked WHERE sequence_num=1 AND departure_airport=%(destination)s
+    GROUP BY departure_time ORDER BY departure_time""")
+
+define('weekend_pairs', 'Round trips with seats on both legs, within the selected weekend and total fare.', """
+    WITH available AS (
+        SELECT f.*, a.seats-(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t
+            JOIN purchases p USING(ticket_id)
+            WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS remaining
+        FROM flight f JOIN airplane a ON a.airline_name=f.airline_name AND a.airplane_id=f.airplane_id
+        WHERE f.departure_time>%(now)s AND f.departure_time>=%(start)s AND f.arrival_time<=%(end)s
+        AND f.status IN ('Upcoming','Delayed')
+        AND (%(agent)s IS NULL OR EXISTS (SELECT 1 FROM booking_agent_work_for w
+            WHERE w.airline_name=f.airline_name AND w.email=%(agent)s))
+    )
+    SELECT o.airline_name AS outbound_airline, o.flight_num AS outbound_number,
+        r.airline_name AS return_airline, r.flight_num AS return_number,
+        o.departure_airport AS origin, o.arrival_airport AS destination, dest.airport_city AS city,
+        o.departure_time AS depart, r.arrival_time AS home_at, o.price+r.price AS total,
+        TIMESTAMPDIFF(MINUTE,o.arrival_time,r.departure_time) AS stay_minutes
+    FROM available o JOIN available r ON r.departure_airport=o.arrival_airport
+        AND r.arrival_airport=o.departure_airport AND r.departure_time>o.arrival_time
+    JOIN airport orig ON orig.airport_name=o.departure_airport
+    JOIN airport dest ON dest.airport_name=o.arrival_airport
+    WHERE (orig.airport_name=%(origin)s OR orig.airport_city=%(origin)s)
+        AND o.departure_airport<>o.arrival_airport AND o.remaining>0 AND r.remaining>0
+        AND o.price+r.price<=%(budget)s
+    ORDER BY total, stay_minutes DESC, depart, outbound_airline, outbound_number, return_airline, return_number
+    LIMIT 12""")

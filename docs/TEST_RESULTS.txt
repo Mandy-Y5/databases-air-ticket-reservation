@@ -1,3 +1,5 @@
+Travel and operations planners: 62 tests passed on MySQL and MariaDB. Browser checks at 1380 and 390 px verified the home page, trip reveal, staff workspace, transfer-time preview and aircraft selector.
+
 December flight tools regression: 59 passed on MySQL 8.0.46 and 59 passed on MariaDB 10.4.28. Includes queue ownership/order, substitute flight filters, concurrent aircraft assignments, adjacent time windows, operator attribution and rollback of trigger records.
 
 2026-11-30 final-class rehearsal
