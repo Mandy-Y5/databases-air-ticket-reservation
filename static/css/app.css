@@ -69,3 +69,87 @@
   .search-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:0 10px; }
   .search-tabs a { flex-direction:column; text-align:center; gap:3px; justify-content:center; padding:10px 0; line-height:1.2; }
 }
+
+/* Local typography and frosted controls. Opaque fills remain legible without blur. */
+@font-face {font-family:"DM Sans";src:url("../fonts/dm-sans.woff2") format("woff2");font-weight:100 1000;font-display:swap}
+@font-face {font-family:"Instrument Serif";src:url("../fonts/instrument-serif.woff2") format("woff2");font-weight:400;font-display:swap}
+:root {
+  --font:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --display:"Instrument Serif",Georgia,serif;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --bg:#eff3f4;--navy:#184457;--ink:#112833;--muted:#495e67;
+}
+.hero-copy h1,.workspace-search .hero-copy h1,.planner-cover h1,.dashboard-banner h2,
+.page-heading h1,.auth-form-heading h1,.auth-intro h2 {
+  font-family:var(--display);font-weight:400;letter-spacing:-.035em;
+}
+.page-heading h1 {font-size:clamp(35px,4vw,54px);line-height:1.04}
+.auth-form-heading h1 {font-size:clamp(46px,4.8vw,72px);line-height:1.02;margin:0 0 10px}
+.auth-form-heading p,.field input,.field select {font-family:var(--font)}
+.public-header {background:#152e3a}
+.public-header nav .button,.button,.role-option,.auth-segments a,.search-tabs a {
+  -webkit-backdrop-filter:blur(16px) saturate(125%);backdrop-filter:blur(16px) saturate(125%);
+}
+.button {
+  border-radius:999px;border-color:rgba(23,61,76,.8);
+  background:linear-gradient(150deg,rgba(47,100,117,.95),rgba(17,54,70,.98));
+  box-shadow:inset 0 1px 1px #ffffff42,0 3px 9px #122f4019;
+  font-weight:600;transition:transform .16s,box-shadow .16s,background .16s;
+}
+.button:hover {background:#205364;box-shadow:inset 0 1px 1px #ffffff50,0 5px 14px #122f4024}
+.button:active,.role-option:active,.auth-segments a:active {transform:scale(.98)}
+.button-amber,.button-amber:hover {background:linear-gradient(135deg,#ffe4a0ef,#ffbf61f2);color:#30250e;border-color:#e8be72}
+.button-secondary,.button-secondary:hover {color:#183c4b;background:linear-gradient(150deg,#ffffffec,#e5eff2db);border-color:#bfd0d5}
+.account-page {background:#e7edf0}
+.account-page .public-header {background:linear-gradient(120deg,#fafcfbee,#e9f1f3ed);color:#193947;border-bottom:1px solid #ffffffbf}
+.account-page .public-header a:not(.button) {color:#244454}
+.account-page .public-header .logo {color:#13323e}
+.account-page .public-header .header-divider {background:#aebec3}
+.account-page .button-outline-light {background:#ffffffa8;color:#244454;border-color:#b7c9cf}
+.auth-layout {
+  max-width:1440px;width:calc(100% - 64px);margin:24px auto 32px;padding:clamp(24px,3.4vw,56px);
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(390px,.86fr);align-items:center;gap:clamp(20px,4vw,72px);
+  min-height:clamp(630px,80vh,820px);border-radius:32px;overflow:hidden;
+  background:linear-gradient(90deg,#092c4133,transparent 65%),url('../images/wing.jpg') center 56% / cover;
+  box-shadow:0 14px 48px #213e501a;
+}
+.auth-story {align-self:stretch;display:flex;align-items:flex-end;padding:0;background:none;overflow:visible}
+.auth-story:after {display:none}
+.auth-intro {
+  max-width:490px;padding:22px 28px;border-radius:24px;
+  background:linear-gradient(135deg,#102c40d9,#153649a8);border:1px solid #ffffff55;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+.auth-intro h2 {color:white;font-size:clamp(38px,3.8vw,62px);line-height:1.05}
+.auth-intro p {color:#f1f6f8;font-size:15px;margin-top:8px;line-height:1.5}
+.auth-form-panel {
+  padding:clamp(26px,3vw,48px);border-radius:30px;margin:0;background:#f7f9f7ec;
+  border:1px solid #fffffff2;box-shadow:inset 0 1px 1px white,0 15px 50px #0f2a402d;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .auth-form-panel {background:linear-gradient(145deg,#ffffffcf,#f0f6f4b5);-webkit-backdrop-filter:blur(30px) saturate(135%);backdrop-filter:blur(30px) saturate(135%)}
+}
+.auth-segments {border-radius:999px;background:#d6e1e5a8;border:1px solid #ffffffaa;padding:4px;margin-bottom:24px}
+.auth-segments a {border-radius:999px;color:#39505b;font-size:14px}
+.auth-segments a.active {background:#ffffffe0;color:#173b4a;box-shadow:0 1px 5px #15384a24,inset 0 1px 0 white}
+.role-picker {gap:8px;margin:22px 0}
+.role-option {border-radius:16px;background:#ffffff77;border:1px solid #ffffffd9;color:#324c58;font-size:13px;min-height:72px;box-shadow:inset 0 1px 1px #ffffff88}
+.role-option.active {border:1.5px solid #537e8c;background:#d6e9efcc;color:#123c4c;box-shadow:inset 0 1px 0 #ffffffcc}
+.auth-form .field>label {text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:#213b46}
+.auth-form .field input,.auth-form .field select {background:#ffffffe6;border:1px solid #b4c6cb;border-radius:12px;min-height:46px;font-size:16px}
+.auth-submit .button {min-height:48px;font-size:15px}
+.search-tabs a {border-radius:14px 14px 0 0}
+.search-tabs a.active {background:linear-gradient(to bottom,#eaf3f3a8,#eff6f633)}
+.workspace-topbar {background:linear-gradient(110deg,#ffffffeb,#e8eff2db)}
+@media(max-width:800px) {
+  .auth-layout {width:calc(100% - 24px);margin:12px auto 18px;padding:16px;grid-template-columns:1fr;gap:0;min-height:0;background-position:center top}
+  .auth-story {min-height:110px;align-items:end;padding:8px 8px 12px}
+  .auth-intro {padding:9px 15px;background:#143446c9;border-radius:14px}
+  .auth-intro h2 {font-size:29px}
+  .auth-intro p {display:none}
+  .auth-form-panel {max-width:none;border-radius:22px;padding:24px 18px}
+  .role-option {min-height:65px;font-size:12px}
+  .auth-form-heading h1 {font-size:46px}
+}
+@media(prefers-reduced-motion:reduce){.button,.role-option,.auth-segments a{transition:none}.button:active,.role-option:active,.auth-segments a:active{transform:none}}
+@media(prefers-reduced-transparency:reduce){.auth-form-panel,.auth-segments a.active,.role-option{background:#f7faf9;backdrop-filter:none}.auth-intro{background:#18394b}.role-option.active{background:#d8e9ee}}

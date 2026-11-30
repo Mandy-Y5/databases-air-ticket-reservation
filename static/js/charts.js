@@ -6,7 +6,7 @@ function renderCharts(){
     }
     return;
   }
-  Chart.defaults.font.family='"IBM Plex Sans", sans-serif';
+  Chart.defaults.font.family='"DM Sans", system-ui, sans-serif';
   Chart.defaults.color='#4A5565';
   Chart.defaults.plugins.legend.labels.usePointStyle=true;
   for(const canvas of document.querySelectorAll('[data-chart]')){
@@ -18,7 +18,7 @@ function renderCharts(){
       borderRadius:pie?0:5,borderWidth:pie?4:0,borderColor:'#fff',maxBarThickness:42,hoverBackgroundColor:pie?['#1E4FA3','#D68400']:undefined}]},
       options:{responsive:true,maintainAspectRatio:false,cutout:pie?'68%':undefined,animation:{duration:350},
         plugins:{legend:{display:pie,position:'bottom',labels:{padding:22,font:{size:12}}},tooltip:{callbacks:{label:c=>`${c.dataset.label||''}: ${Number(c.raw).toLocaleString('en-US',{maximumFractionDigits:2})}`}}},
-        scales:pie?{}:{x:{grid:{display:false},border:{display:false},ticks:{font:{family:'IBM Plex Mono',size:10},maxRotation:0,callback:function(v){return compact(this.getLabelForValue(v));}}},y:{beginAtZero:true,border:{display:false},grid:{color:'#EDF0F4'},ticks:{precision:0,padding:10,font:{family:'IBM Plex Mono',size:10}}}}}});
+        scales:pie?{}:{x:{grid:{display:false},border:{display:false},ticks:{font:{family:'ui-monospace',size:10},maxRotation:0,callback:function(v){return compact(this.getLabelForValue(v));}}},y:{beginAtZero:true,border:{display:false},grid:{color:'#EDF0F4'},ticks:{precision:0,padding:10,font:{family:'ui-monospace',size:10}}}}}});
   }
 }
 if (typeof Chart !== 'undefined' || !document.querySelector('[data-chart]')) {

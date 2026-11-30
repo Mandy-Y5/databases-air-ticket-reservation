@@ -57,6 +57,8 @@ Open a staff passenger manifest to access Connection impact. It uses aggregate c
 
 After seed-demo, optionally run `python -m flask --app app seed-planner-demo` once in your rehearsal database. This adds two planes, four future flights, two tickets and one waitlist entry in one transaction. It prints the Friday to select for the weekend example. See the [classroom demo card](docs/DECEMBER_DEMO_ZH.md).
 
+The sign-in and registration pages use frosted role controls and an aircraft-wing photograph [from Unsplash](https://images.unsplash.com/photo-1436491865332-7a61a109cc05). DM Sans and Instrument Serif are bundled locally with their SIL Open Font Licenses in static/fonts.
+
 Nighttime Earth photograph: NASA / Expedition 40, Reid Wiseman, frame [ISS040-E-090540](https://images.nasa.gov/details/iss040e090540). The image is included locally.
 
 ## Demo logins

@@ -87,6 +87,11 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `templates/weekend.html` | Budget and weekend search, accessible trip reveal and booking links. |
 | `templates/delay_preview.html` | Aggregate transfer-time preview for airline staff. |
 | `templates/capacity_preview.html` | Admin-only fleet simulation with conflicts, capacity and queue demand. |
+| `static/images/wing.jpg` | Aircraft-wing photograph for account pages. |
+| `static/fonts/dm-sans.woff2` | Locally hosted variable sans serif for interface text. |
+| `static/fonts/instrument-serif.woff2` | Locally hosted display serif for large headings. |
+| `static/fonts/DM-Sans-LICENSE.txt` | DM Sans Open Font License. |
+| `static/fonts/Instrument-Serif-LICENSE.txt` | Instrument Serif Open Font License. |
 | `static/images/orbit.jpg` | Locally packaged NASA night photograph credited in README. |
 | `templates/base.html` | HTML head, fonts/CDN, public header/footer or authenticated sidebar shell, shared flash messages. |
 | `templates/commission.html` | Agent commission page specialization of analytics. |
