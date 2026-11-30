@@ -243,3 +243,48 @@
     background:#f6faf9;-webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
+
+/* Icy translucent surfaces for the shared public and signed-in flight search. */
+.public-body:has(.search-container), .workspace-search {
+  background-color:#d9e6ee;
+  background-image:radial-gradient(ellipse at 3% 48%,#aacbdccc,transparent 52%),
+    radial-gradient(ellipse at 96% 38%,#ccc4e2ba,transparent 48%),
+    linear-gradient(125deg,#ecf4f6,#d6e4ef 55%,#e6e8f1);
+  background-attachment:fixed;
+}
+.search-container .search-card,.search-container .flight-card {
+  background:linear-gradient(118deg,rgba(250,254,255,.82),rgba(226,239,249,.64) 53%,rgba(247,247,255,.70));
+  border:1px solid #fffffff0;border-radius:22px;
+  box-shadow:inset 0 1px 1px #ffffff,0 8px 28px #24496116;
+  -webkit-backdrop-filter:blur(22px) saturate(135%);backdrop-filter:blur(22px) saturate(135%);
+}
+.search-container .search-tabs {
+  padding:10px 18px;gap:6px;border-bottom:1px solid #7899ab38;
+  background:linear-gradient(95deg,#d5e8f3a6,#e6e4f054);
+}
+.search-container .search-tabs a {
+  padding:9px 15px;min-height:42px;border:1px solid transparent;border-radius:999px;
+  color:#2b495b;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.search-container .search-tabs a:hover {background:#ffffff7a}
+.search-container .search-tabs a.active {
+  background:linear-gradient(145deg,#ffffffe8,#d4e7f2cc);border-color:#ffffffe6;
+  box-shadow:inset 0 1px 1px white,0 2px 7px #2b4b6026;color:#123b50;
+}
+.search-container .search-form .field input {
+  background:linear-gradient(140deg,#ffffffe0,#edf6fbbb);border:1px solid #99b2c0;
+  border-radius:12px;color:#173744;box-shadow:inset 0 1px 2px #2b526411;
+}
+.search-container .flight-card-top {background:linear-gradient(105deg,#f3faff70,#cde0ee5c);border-bottom:1px solid #89a6b43d}
+.search-container .airline-mark {background:#e6f3f8bf;border:1px solid #ffffffcf}
+.search-container .results-heading h2 {font:400 clamp(32px,3.2vw,46px)/1.12 var(--display)}
+.search-container .mono {font-family:var(--font);font-variant-numeric:tabular-nums}
+.search-container .search-footnote,.search-container .results-count {color:#40586b}
+@media(max-width:650px){
+  .search-container .search-tabs {padding:8px;gap:3px}
+  .search-container .search-tabs a {min-height:48px;padding:6px 3px;border-radius:15px}
+}
+@media(prefers-reduced-transparency:reduce){
+  .search-container .search-card,.search-container .flight-card {background:#f3f8fb;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .search-container .search-tabs a.active,.search-container .search-form .field input {background:#fff}
+}
