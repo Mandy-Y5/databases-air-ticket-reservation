@@ -6,7 +6,7 @@ CSCI-SHU 213 · Databases Project 3
 
 | 角色 / Role | 中文 | English |
 |---|---|---|
-| 游客 / Visitor | 按出发地、目的地和日期搜索未来航班。地点支持城市或机场代码。结果显示起降时间、票价、状态和余票。可用航班号搭配航司或起降日期查询状态。 | Search future departures by city or airport and date. See times, fare, status and remaining seats. Look up status using the flight number with an airline or a departure/arrival date. |
+| 游客 / Visitor | 按出发地、目的地和日期搜索未来航班。地点支持城市或机场代码。结果显示起降时间、票价、状态和余票。搜索三项必填，可点击 View all upcoming flights 清除筛选。查状态必填航班号和起飞或到达日期，航司选填。 | Search future departures by city or airport and date. See times, fare, status and remaining seats. All three search fields are required. View all upcoming flights clears filters. Status requires number and departure or arrival date. Airline is optional. |
 | 所有账号 / Accounts | 客户、代理、员工分别注册和登录，进入各自工作台。登出清除会话，再打开个人页面需重新登录。 | Customers, agents and staff register and sign in to role-specific workspaces. Signing out clears the session. Reopening a private page requires signing in again. |
 | 客户 / Customer | 为本人购票、取得票号；查看未来、历史或全部行程，按路线和日期筛选。查看过去一年总支出、近六个月逐月支出和自选时段支出。 | Buy a ticket for yourself and receive a ticket number. Filter upcoming, past or all trips by route and date. View annual spending, six monthly totals or a custom period. |
 | 代理 / Booking agent | 以邮箱、密码和代理 ID 登录；为已注册客户购买获授权航司的票，查看本人经手的订单。按票价 10% 计算佣金；查看近 30 天或指定期间的佣金总额、平均值和售票数。 | Sign in with email, password and agent ID. Book for registered customers on assigned airlines and view your assisted bookings. Review 10% commission, average commission and ticket count for the last 30 days or a custom period. |
@@ -40,7 +40,7 @@ CSCI-SHU 213 · Databases Project 3
 
 | | 中文 | English |
 |---|---|---|
-| 操作 / Show | Clara 登录，搜索 PVG → JFK，找到售罄的 9703。点 **Flight waitlist → Join waitlist**。从 **Overview → My waitlists** 再打开该航班。 | Sign in as Clara, search PVG → JFK and find sold-out flight 9703. Select **Flight waitlist → Join waitlist**, then reopen the entry from **Overview → My waitlists**. |
+| 操作 / Show | Clara 登录，搜索 PVG → JFK 并填写 9703 的起飞日期，找到售罄的 9703。点 **Flight waitlist → Join waitlist**。从 **Overview → My waitlists** 再打开该航班。 | Sign in as Clara, search PVG → JFK on the departure date of 9703 and find sold-out flight 9703. Select **Flight waitlist → Join waitlist**, then reopen the entry from **Overview → My waitlists**. |
 | 结果 / Verify | Clara 为第 2 位，Alice 保留第 1 位。重复加入会保留原排位。点 **Leave waitlist** 后，员工在乘客名单页看到 1 人候补，Bob 仍是唯一持票人。 | Clara is second and Alice keeps first place. Rejoining keeps the original position. Select **Leave waitlist**. Staff now see one traveler waiting and Bob still holds the only ticket. |
 
 ### ② 替代航班比价 · Alternative departures and fare comparison

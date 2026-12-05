@@ -33,6 +33,12 @@ def create_app(config=None):
     app.jinja_env.filters['duration']=lambda minutes:str(int(minutes)//60)+'h '+str(int(minutes)%60).zfill(2)+'m'
     app.jinja_env.filters['status_class']=lambda status:{'completed':'arrived'}.get(status.lower().replace(' ','-'),status.lower().replace(' ','-'))
 
+    @app.after_request
+    def private_pages(response):
+        if request.endpoint != 'static':
+            response.headers['Cache-Control'] = 'no-store'
+        return response
+
     @app.context_processor
     def context():return {'errors':getattr(g,'errors',{})}
 

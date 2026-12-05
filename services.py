@@ -91,7 +91,8 @@ def normalize(rows):return [{'name':r.get('name') or r.get('email'),'value':floa
 def flight_key(airline,number):
     text=str(number).strip()
     if re.fullmatch(r'[0-9]+',text):
-        value=int(text)
+        digits=text.lstrip("0")
+        value=int(digits) if 0<len(digits)<=10 else 0
         if 0<value<=2147483647:return {'airline':airline,'number':value}
     else:
         rows=execute(Q['legacy_number'],{'airline':airline,'number':text})

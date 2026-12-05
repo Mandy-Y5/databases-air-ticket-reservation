@@ -19,15 +19,35 @@ def test_schema_seed_real_mysql_counts(app):
 
 def test_public_search_and_status(client,app):
     assert client.get('/').status_code==200
-    body=client.get('/?source=Shanghai&destination=JFK').data
-    assert b'>101<' in body and b'>102<' not in body and b'>1001<' not in body
     with app.app_context():
         f=one(Q['own_flight'],{'airline':'China Eastern','number':'101'})
-    date=f['departure_time'].strftime('%Y-%m-%d')
-    assert b'>101<' in client.get('/?date='+date).data
+    date=f['departure_time'].date().isoformat()
+    body=client.get('/?source=Shanghai&destination=JFK&date='+date).data
+    assert b'>101<' in body and b'>102<' not in body and b'>1001<' not in body
     assert b'>101<' in client.get('/status?number=101&date='+date).data
-    assert b'Choose an airline or an arrival/departure date' in client.get('/status?number=101').data
-    assert b'>101<' not in client.get('/?source=%27%20OR%201%3D1--').data
+    assert b'>101<' not in client.get('/?source=%27%20OR%201%3D1--&destination=JFK&date='+date).data
+
+
+def test_required_filters_and_browse(client):
+    assert b'View all upcoming flights' in client.get('/').data
+    for query in ['source=PVG','destination=JFK','date=2030-01-01','source=PVG&destination=JFK',
+                  'source=PVG&date=2030-01-01','destination=JFK&date=2030-01-01',
+                  'source=+&destination=JFK&date=2030-01-01','source=&destination=&date=']:
+        body=client.get('/?'+query).data
+        assert b'aria-invalid="true"' in body and b'flight-results' not in body
+    for query in ['number=101','number=101&airline=China+Eastern','date=2030-01-01','number=&date=']:
+        assert b'aria-invalid="true"' in client.get('/status?'+query).data
+    assert b'aria-invalid="true"' in client.get('/status?date=2030-01-01&number='+'9'*4500).data
+
+
+def test_status_arrival_day_and_airline_filter(client,app):
+    with app.app_context():
+        execute("UPDATE flight SET arrival_time=DATE_ADD(departure_time,INTERVAL 1 DAY) WHERE flight_num=1001")
+        day=one("SELECT DATE(arrival_time) AS d FROM flight WHERE flight_num=1001")['d']
+    url='/status?number=1001&date='+str(day)
+    assert b'Arrived' in client.get(url).data
+    assert b'1 result found' in client.get(url+'&airline=China+Eastern').data
+    assert b'No matching flights' in client.get(url+'&airline=Waypoint+Air').data
 
 
 def test_auth_inline_errors_csrf_session_and_logout(client):
@@ -272,9 +292,11 @@ def test_teacher_plain_staff_username(client):
     assert client.get('/staff/permissions').status_code==403
 
 
-def test_teacher_public_status_without_date_and_staff_status_counts(client,app):
-    assert b'>200<' in client.get('/status?airline=China+Eastern&number=200').data
-    assert b'In progress' in client.get('/status?airline=China+Eastern&number=200').data
+def test_public_status_with_date_and_staff_status_counts(client,app):
+    with app.app_context():
+        day=str(one("SELECT DATE(departure_time) AS d FROM flight WHERE flight_num=200")['d'])
+    assert b'>200<' in client.get('/status?airline=China+Eastern&number=200&date='+day).data
+    assert b'In progress' in client.get('/status?airline=China+Eastern&number=200&date='+day).data
     login(client,'staff','staff@ce.example')
     assert b'Flight status breakdown' in client.get('/staff/reports').data
     with app.app_context():
@@ -396,7 +418,7 @@ def test_public_extreme_dates_give_inline_errors_not_server_errors(client):
         response=client.get('/',query_string={'date':date})
         assert response.status_code==200 and b'Choose a valid departure date' in response.data
         response=client.get('/status',query_string={'number':'101','date':date})
-        assert response.status_code==200 and b'Choose an airline or an arrival/departure date' in response.data
+        assert response.status_code==200 and b'Choose a valid departure or arrival date' in response.data
 
 
 @pytest.mark.parametrize('role,identity,path',[
@@ -470,7 +492,9 @@ def test_ambiguous_official_agent_id_is_not_guessed_and_can_be_linked(client,app
 def test_legacy_flight_links_and_numeric_validation(client,app):
     login(client)
     assert b'>101<' in client.get('/customer/purchase?airline=China+Eastern&number=MU101').data
-    assert b'>200<' in client.get('/status?airline=China+Eastern&number=MU200').data
+    with app.app_context():
+        day=str(one("SELECT DATE(departure_time) AS d FROM flight WHERE flight_num=200")['d'])
+    assert b'>200<' in client.get('/status?airline=China+Eastern&number=MU200&date='+day).data
     assert client.get('/customer/purchase?airline=China+Eastern&number=101garbage').status_code==400
     assert client.get('/customer/purchase?airline=China+Eastern&number=0').status_code==400
     assert client.get('/customer/purchase?airline=China+Eastern&number=2147483648').status_code==400
@@ -728,3 +752,53 @@ def test_capacity_preview_is_admin_only_and_read_only(app,client):
             departure=flight['departure_time'],arrival=flight['arrival_time'],price=99,status='Upcoming'))
     response=client.get(route+'?plane=99')
     assert b'<strong>0</strong>' in response.data and b'overlaps flight 9750' in response.data
+
+
+def test_logout_revokes_copied_cookie_and_other_login_survives(client,app):
+    other=app.test_client()
+    login(client)
+    login(other)
+    assert 'no-store' in client.get('/customer/flights').headers['Cache-Control']
+    saved=client.get_cookie('session').value
+    assert post(client,'/auth/logout').status_code==302
+    client.set_cookie('session',saved)
+    assert client.get('/customer/flights').status_code==302
+    assert other.get('/customer/flights').status_code==200
+    assert other.post('/auth/logout',data={'csrf':'错误'}).status_code==400
+
+
+def test_same_airport_case_variant(client):
+    login(client,'staff','admin@ce.example')
+    day=str(today()+timedelta(days=50))
+    response=post(client,'/staff/flights/new',dict(number=876,source='PVG',destination='pvg',
+        departure=day+'T08:00',arrival=day+'T12:00',price=500,plane=1,status='Upcoming'))
+    assert response.status_code==400
+
+
+@pytest.mark.parametrize('offset',[0,1,2])
+def test_weekend_defaults_to_next_available_friday(client,monkeypatch,offset):
+    import services
+    friday=today()+timedelta(days=(4-today().weekday())%7)
+    monkeypatch.setattr(services,'today',lambda:friday+timedelta(days=offset))
+    expected=friday+timedelta(days=7 if offset else 0)
+    assert expected.isoformat().encode() in client.get('/weekend').data
+
+
+def test_cancelled_stays_in_full_schedule_and_status_only(client,app):
+    login(client,'staff','admin@ce.example')
+    with app.app_context():
+        day=str(one("SELECT DATE(departure_time) AS d FROM flight WHERE flight_num=101")['d'])
+    for number in ('101','200'):
+        assert post(client,'/staff/flights/status',dict(number=number,status='Cancelled')).status_code==302
+    for path in ['/','/staff/flights','/staff/flights/new']:
+        assert b'>101<' not in client.get(path).data
+    assert b'>200<' not in client.get('/staff/flights?view=current').data
+    assert b'>101<' in client.get('/staff/flights?view=all').data
+    assert b'Cancelled' in client.get('/status?number=101&date='+day).data
+
+
+def test_documented_queries_match_implementation():
+    from pathlib import Path
+    catalog=' '.join((Path(__file__).parents[1]/'USE_CASES.md').read_text().split())
+    for name,sql in Q.items():
+        assert ' '.join(sql.split()) in catalog, name

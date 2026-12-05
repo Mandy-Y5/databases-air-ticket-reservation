@@ -1,7 +1,7 @@
 import hmac
 import pymysql
 from flask import Blueprint,g,flash,render_template,request,redirect,session,url_for,abort
-from auth import hash_password,verify_password,ROLE_QUERY,csrf_token,home_endpoint
+from auth import hash_password,verify_password,ROLE_QUERY,csrf_token,home_endpoint,end_session
 from services import InputError,field,email,integer,date_value
 from db import execute,one,transaction
 from queries import Q
@@ -22,7 +22,7 @@ def login():
                 raise InputError('password','The email or password does not match. Check your account type and try again.')
             if role=='agent' and user['booking_agent_id']!=agent_id:
                 raise InputError('booking_agent_id','The booking agent ID does not match this email account.')
-            session.clear();session.permanent=True
+            end_session();session.permanent=True
             session.update(identity=identity,email=identity,username=identity,role=role)
             if role=='staff':session['airline_name']=user['airline_name']
             csrf_token();flash('Welcome back. Your workspace is ready.','success')
@@ -58,7 +58,7 @@ def register():
 
 @bp.post('/logout')
 def logout():
-    session.clear()
+    end_session()
     return redirect(url_for('auth_routes.goodbye'))
 
 

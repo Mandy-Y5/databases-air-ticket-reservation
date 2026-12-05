@@ -15,14 +15,14 @@ This is the separate query-reference document required for CSCI-SHU 213 Part 3. 
 - Route: `GET /`
 - Guard: Public
 - Exact query IDs: `search, airports`
-- Behavior: Optional source/destination city-or-airport and departure day. Future sellable flights only; remaining seats from ticket count.
+- Behavior: Bare GET / lists all future Upcoming or Delayed flights, including sold-out flights. A filtered request requires both cities/airports and a UTC departure day. Invalid requests skip the flight query.
 
 ### 2. Public flight status
 
 - Route: `GET /status`
 - Guard: Public
 - Exact query IDs: `status, airports`
-- Behavior: Airline plus flight number, or a flight number plus optional departure/arrival date. Shows all five status values.
+- Behavior: Flight number and departure/arrival day, optionally narrowed by airline. Shows all five status values.
 
 ### 3. Register all roles
 
@@ -64,7 +64,7 @@ This is the separate query-reference document required for CSCI-SHU 213 Part 3. 
 - Route: `POST /auth/logout; GET /auth/goodbye`
 - Guard: CSRF
 - Exact query IDs: `No mutation SQL`
-- Behavior: Clear signed session and show goodbye. Protected requests recheck identity and role.
+- Behavior: Revoke the login token in the private instance directory, clear the signed session and show goodbye. Protected requests recheck identity and role.
 
 ### 9. Agent My flights
 
@@ -290,7 +290,7 @@ VALUES(%(username)s,%(password)s,%(first_name)s,%(last_name)s,%(date_of_birth)s,
 
 ### search
 
-Public future flight search, city OR airport, optional date, with live seat inventory.
+Browse all future departures or search by both endpoints and UTC departure date.
 
 ```sql
 SELECT f.*,d.airport_city AS source_city,a.airport_city AS destination_city,ap.seats,
@@ -308,7 +308,7 @@ ORDER BY f.departure_time,f.airline_name,f.flight_num;
 
 ### status
 
-Teacher Part 1 airline/flight lookup; optional date also supports the Part 3 arrival/departure-day lookup.
+Flight number and UTC arrival or departure date are required. Airline is optional.
 
 ```sql
 SELECT f.*,d.airport_city AS source_city,a.airport_city AS destination_city,
@@ -438,7 +438,7 @@ Staff own-airline schedule with date/route and past/current/future filters.
 SELECT f.*,ap.seats,(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t JOIN purchases sold ON sold.ticket_id=t.ticket_id WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS sold
 FROM flight f JOIN airplane ap ON ap.airline_name=f.airline_name AND ap.airplane_id=f.airplane_id
 WHERE f.airline_name=%(airline)s AND (%(start)s IS NULL OR f.departure_time>=%(start)s) AND (%(end)s IS NULL OR f.departure_time<%(end)s)
-AND (%(view)s='all' OR (%(view)s='upcoming' AND f.departure_time>%(now)s) OR (%(view)s='past' AND f.arrival_time<%(now)s) OR (%(view)s='current' AND f.departure_time<=%(now)s AND f.arrival_time>=%(now)s))
+AND (%(view)s='all' OR (%(view)s='upcoming' AND f.departure_time>%(now)s AND LOWER(f.status) IN ('upcoming','delayed')) OR (%(view)s='past' AND f.arrival_time<%(now)s) OR (%(view)s='current' AND f.departure_time<=%(now)s AND f.arrival_time>=%(now)s AND LOWER(f.status) NOT IN ('cancelled','arrived','completed')))
 AND (%(source)s='' OR f.departure_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(source)s) OR LOWER(airport_city)=LOWER(%(source)s)))
 AND (%(destination)s='' OR f.arrival_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(destination)s) OR LOWER(airport_city)=LOWER(%(destination)s)))
 ORDER BY f.departure_time,f.flight_num;

@@ -16,7 +16,7 @@ Flask uses signed cookie sessions, not encrypted or database-backed sessions. Th
 
 ## Dates, money and reporting
 
-All timestamps/dates are UTC; prices are USD and aggregated with Decimal. User date ranges include the through date, translated into a half-open next-day bound. Invalid MySQL dates and arithmetic overflow are rejected. Default staff and create-preview windows are [today, today+30 days), also requiring departure_time > now; delayed future departures count as upcoming temporally. Explicit past/current/all views and custom dates remain supported.
+All timestamps/dates are UTC; prices are USD and aggregated with Decimal. User date ranges include the through date, translated into a half-open next-day bound. Invalid MySQL dates and arithmetic overflow are rejected. Default staff and create-preview windows are [today, today+30 days), also requiring departure_time > now; only Upcoming and Delayed departures qualify for the default staff list. Schedule retains cancelled flights. Explicit past/current/all views and custom dates remain supported.
 
 Purchase-date reports exclude unknown NULL dates; inventories/manifests still include those purchases. Original student fixture has no purchase dates and retains NULL instead of departure-time guesses. Spending defaults to the past year with six calendar month buckets (current plus previous five). Agent commission defaults to the last 30 UTC calendar dates, with zero-safe total/average/count. Commission is 10 percent per assisted sale. Direct/agent revenue compares gross fares, not fares after commission. Rank ties are ordered deterministically; most frequent first-place ties remain visible.
 

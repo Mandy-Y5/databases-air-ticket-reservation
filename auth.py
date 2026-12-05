@@ -1,5 +1,7 @@
 """Request authentication and fresh database permission checks."""
-import hashlib,hmac,secrets
+import hashlib,hmac,secrets,time
+from pathlib import Path
+from flask import current_app
 from functools import wraps
 from flask import abort,g,redirect,request,session,url_for
 from db import one,execute
@@ -28,11 +30,34 @@ def csrf_token():
     return session['csrf']
 
 
+def revocation_path():
+    # Keep only a digest of the per-login random token, outside public assets.
+    digest = hashlib.sha256(session['csrf'].encode()).hexdigest()
+    return Path(current_app.instance_path) / 'revoked' / digest
+
+
+def end_session():
+    if session.get('identity') and session.get('csrf'):
+        marker = revocation_path()
+        marker.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        marker.touch(mode=0o600)
+        cutoff = time.time() - current_app.permanent_session_lifetime.total_seconds() - 60
+        for old in marker.parent.iterdir():
+            try:
+                if old.is_file() and old.stat().st_mtime < cutoff:
+                    old.unlink()
+            except FileNotFoundError:
+                pass
+    session.clear()
+
+
 def load_identity():
     g.user=None;g.permissions=set();g.errors={}
+    if session.get('identity') and (not session.get('csrf') or revocation_path().exists()):
+        session.clear()
     if request.method=='POST':
         expected=session.get('csrf','');actual=request.form.get('csrf','')
-        if not expected or not hmac.compare_digest(expected,actual):abort(400,'Your form has expired. Reload the page and try again.')
+        if not expected or not actual.isascii() or not hmac.compare_digest(expected,actual):abort(400,'Your form has expired. Reload the page and try again.')
     role=session.get('role');identity=session.get('identity')
     if role not in ROLE_QUERY or not identity:return
     user=one(Q[ROLE_QUERY[role]],{'identity':identity})

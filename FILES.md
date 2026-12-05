@@ -12,7 +12,7 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `README.md` | Course/project identification, setup, credentials, test accounts, features and Chinese quick start. |
 | `USE_CASES.md` | Separate hand-in document: all 27 use cases, routes, guards and exact executed SQL. |
 | `app.py` | Flask factory, blueprint registration, response security headers, errors and template filters. |
-| `auth.py` | SHA-256/MD5 password verification helper, CSRF, user/session reload and role/permission decorators. |
+| `auth.py` | SHA-256/MD5 password verification helper, CSRF, local logout revocation digests under instance/revoked, user/session reload and role/permission decorators. |
 | `blueprints/__init__.py` | Blueprint package. |
 | `blueprints/agent.py` | Agent overview, assisted tickets, authorized customer purchase, commissions and rankings. |
 | `blueprints/auth_routes.py` | Three-role registration and login, signed sessions, logout and goodbye. |

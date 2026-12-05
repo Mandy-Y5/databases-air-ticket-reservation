@@ -1,13 +1,29 @@
 # Project 3 final requirements review
 
-Updated 2026-11-26 against the supplied original reference/Project_3.pdf, current code and regression evidence. This is an implementation review, not a promise of a course grade or verification of undisclosed instructor tests.
+Updated 2026-12-06 against the supplied original reference/Project_3.pdf, current code and regression evidence. This is an implementation review, not a promise of a course grade or verification of undisclosed instructor tests.
+
+## December 6 verification
+
+The following checks use the supplied Part 3 specification and the final-class demo announcement. The required search fields are a product choice. The PDF specifies supported criteria without prescribing mandatory fields.
+
+| Area | Verification and expected outcome |
+|---|---|
+| Public (p. 2) | Bare home lists future Upcoming and Delayed departures. Every incomplete filter combination is rejected. Full city/airport/day search narrows results. Status matches either UTC day, including overnight arrivals and historical flights. Airline is optional. |
+| Session (pp. 2–3, 7) | Wrong credentials fail. Logout invalidates a copied cookie while another independent login remains valid. Invalid CSRF requests fail. Authenticated responses use no-store. |
+| Customer (p. 3) | Own itinerary and spending, failed purchase rollback, preissued ticket reuse, last-seat concurrency and historical filters are covered by tests/test_waypoint.py. |
+| Agent (p. 4) | Assignment and existing customer required. Seed aggregate regression checks 19 sales and USD 1,242 commission over the full fixture period. Duplicate numeric IDs remain isolated by email. |
+| Staff (pp. 4–6) | Cross-airline requests and unauthorized Admin/Operator actions fail. The 30-day list excludes cancellations. Schedule retains them. Seed revenue checks USD 7,565 direct and USD 12,420 assisted over the full fixture period. |
+| Live demo | test_final_demo_two_seats_shared_by_customer_and_agent exercises the staff denial, admin setup, both buyer roles and a rejected third purchase. See DECEMBER_DEMO_ZH.md for rehearsal. |
+| Submission (pp. 8–9) | All 59 registered query templates appear in USE_CASES.md. Human submissions and actual contribution claims remain unverified. |
+
+71 tests passed independently on MySQL and MariaDB. Desktop and mobile browser checks covered required fields, reset, historical status and three role workspaces. Older counts and screenshots below describe earlier revisions. These checks cannot predict hidden grading cases.
 
 ## Required features
 
 | PDF pages | Requirement | Implementation / evidence |
 |---|---|---|
 | 2 | Public upcoming search by origin/destination city or airport and date | public.home / search query; shared with customer and agent search |
-| 2 | Public status by flight number and arrival/departure date | public.status / status query; airline-only lookup additionally supported |
+| 2 | Public status by flight number and arrival/departure date | public.status / status query; number and day required, airline optional |
 | 2 | Three role registration forms | auth_routes.register; fresh staff have no permissions and agents no airline assignments |
 | 2-3 | POST login, hashed password, identity session, failure message and home navigation | auth_routes.login / auth.py; MD5 for new Part 3 accounts, SHA-256 compatibility for supplied Part 2 accounts; signed session and role home |
 | 3 | Customer upcoming tickets by default, purchase and search | customer.flights/purchase and shared public.home; ownership enforced by server |
@@ -40,8 +56,8 @@ Updated 2026-11-26 against the supplied original reference/Project_3.pdf, curren
 | Source code | All Flask/Python, templates, assets, SQL, setup files and tests in package |
 | Application file descriptions | FILES.md |
 | Separate use-case/query document with brief explanations | USE_CASES.md; executable SQL catalog matches queries.py |
-| Team contributions | docs/CONTRIBUTIONS.md truthfully describes individual implementation with AI assistance; replace only if actual team circumstances change |
-| Team work plan and evaluation if working as two people | Conditional; no fictitious teammate material provided |
+| Team contributions | Both students must complete docs/CONTRIBUTIONS.md with actual work, including offline contributions and assistance. |
+| Team work plan and evaluation if working as two people | Confirm the work plan and submit the final evaluation. Submit code to Brightspace before your scheduled demo, by Dec 10 at the latest. |
 | Sign up and demonstrate/explain code | Student must arrange the instructor's slot and perform the demo; no formal presentation required by PDF |
 
 ## Schema and data provenance
@@ -58,7 +74,7 @@ Original six purchases retain NULL unknown dates and historical flights. Both th
 - Part 3 accounts use MD5 as the assignment requests. The original supplied SHA-256 hashes also authenticate without altering the source fixture. Staff usernames follow the actual staff key rather than requiring email formatting; agent ID remains an additional Project 1 credential.
 - Actions normally redirect to the relevant result page with shared home navigation and messages; login goes to the role home. Errors can remain next to the affected form for correction.
 
-## Final verification
+## Earlier verification (November, historical counts)
 
 54 tests passed on MySQL 8.0.46 and 54 on MariaDB 10.4.28. Coverage includes original query results and SHA-256 logins, all role pages, defaults and date windows, own-airline permissions, unassigned agents, forged input, SQL parameter binding, last-seat concurrency and atomic rollback. Actual browser review verified the fixed default and create-flight list. Logs: TEST_RESULTS.txt; current screenshots: images/official-customer.png, official-agent.png and official-staff.png.
 

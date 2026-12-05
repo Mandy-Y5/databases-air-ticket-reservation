@@ -75,10 +75,12 @@ def create_flight():
                 departure=date_time('departure'),arrival=date_time('arrival'),price=price_value(),plane=integer('plane'),status=field('status',maxlen=50))
             if p['departure']<=now():raise InputError('departure','New flights must depart in the future.')
             if p['arrival']<=p['departure']:raise InputError('arrival','Arrival must be later than departure (UTC).')
-            if p['source']==p['destination']:raise InputError('destination','Choose a different arrival airport.')
             if p['status'] not in STATUSES:raise InputError('status','Choose a valid status.')
             for key in ('source','destination'):
-                if not one(Q['airport'],{'airport':p[key]}):raise InputError(key,'Choose an existing airport.')
+                airport = one(Q['airport'], {'airport':p[key]})
+                if not airport:raise InputError(key,'Choose an existing airport.')
+                p[key] = airport['airport_name']
+            if p['source']==p['destination']:raise InputError('destination','Choose a different arrival airport.')
             with transaction():
                 if not one(Q['lock_plane'], p):
                     raise InputError('plane', 'Choose an airplane owned by your airline.')

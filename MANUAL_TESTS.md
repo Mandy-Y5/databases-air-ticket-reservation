@@ -4,7 +4,7 @@ Import schema.sql then seed.sql into a new database and start the app. All demo 
 
 | # | Use case | Procedure and expected result |
 |---|---|---|
-| 1 | Public flight search | Search Shanghai -> JFK; only future matching Upcoming/Delayed flights appear. Search PVG -> JFK and a displayed date; results narrow correctly. An unmatched airport gives a helpful empty state. |
+| 1 | Public flight search | Search Shanghai -> JFK with the departure date shown on the homepage; only future matching Upcoming/Delayed flights appear. Search PVG -> JFK and a displayed date; results narrow correctly. An unmatched airport gives a helpful empty state. |
 | 2 | Public status | Look up MU101 on its departure or arrival date. See status, airports and timestamps. Omit the date: inline validation. Optional airline disambiguates identical flight numbers. |
 | 3 | Registration | Create a full customer; missing/invalid dates/passwords are rejected inline. Register an agent with a positive agent ID. An existing email is rejected; a different email may use ID 1001 because the professor ER keys agents by email. Register staff in China Eastern: no permissions. New agent has no airline assignment. |
 | 4 | Login and home | Select the correct role; customers enter email/password, agents also enter agent ID, and staff enter username/password. Wrong password or wrong role: inline error. Success: role-specific overview with nav, user card and KPI tiles. Staff usernames need not be email addresses. |
@@ -60,7 +60,7 @@ All anonymous protected GETs redirect to login. Missing/invalid CSRF yields 400.
 - Agent login fails when any of email, password or agent ID is missing/incorrect.
 - Register two different agent emails with ID 1001. Assign only the intended email and verify each agent sees only their own sales and commission; numeric ID never confers another email's access.
 - Register a staff account with a plain username such as `plain_staff`; login succeeds without an email-shaped username, and no permissions are granted at registration.
-- Public status accepts `airline=China Eastern` and `number=MU200` without a date, showing the in-progress flight. The optional arrival/departure date lookup still works.
+- Public status requires the flight number and UTC arrival or departure date. Airline alone cannot replace the date. Use View all upcoming flights to clear the filters.
 - Staff Sales reports contains Flight status breakdown. Across an all-history window China Eastern has 12 flights, including 1 Delayed; the other airline is excluded.
 - Compare schema.sql with reference/part2_v1_derived.sql: all ten original table definitions match except the documented ticket ID AUTO_INCREMENT allocator. There are 12 core foreign keys and 1 reporting-extension foreign key.
 

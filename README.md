@@ -95,6 +95,10 @@ Teacher-format INSERTs for the eleven core tables can run against an initialized
 
 ## Features and implementation
 
+Browse all upcoming departures at /. Filter by origin, destination and UTC departure date together. Status requires a flight number and UTC departure or arrival date. Airline is optional. Personal itinerary and staff schedule filters remain independent.
+
+Logout clears the signed session and stores a revocation digest under the private Flask instance directory until the cookie can no longer be valid. Use one persistent instance directory per deployment, shared across its workers. Never distribute runtime instance files.
+
 Public city/airport/day search and status; three registration/login/logout flows; customer ticket purchase/history/spending; agent authorized customer booking, commission and rankings; staff own-airline schedules/manifests, Admin flight/fleet/airport creation, Operator status updates, top agents/customers/destinations, sales/revenue charts, permission grants and agent assignment. Default staff schedule and the create form show upcoming departures for the next 30 days.
 
 Parameterized requests use server-side SQL PREPARE / EXECUTE USING with bound values. Shared transactions serialize the last seat; ticket, purchase and exact assisting-agent annotation commit or roll back together. Values such as customer identity, assisting agent, fare and staff airline come from the server. Session cookies are signed, not encrypted; permissions are re-read from the database. MD5 follows the course registration convention; original SHA-256 imports remain compatible, neither is presented as a modern production password scheme.

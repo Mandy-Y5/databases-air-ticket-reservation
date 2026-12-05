@@ -1,3 +1,8 @@
+2026-12-06 | Current release
+MySQL 8: 71 passed. MariaDB 10.4.28: 71 passed. Dedicated test databases.
+Chrome at 390 and 1440 px: public search, reset, historical status, three role workspaces and reports. See PROJECT3_CHECKLIST.md for scope.
+
+Earlier runs
 Travel and operations planners: 62 tests passed on MySQL and MariaDB. Browser checks at 1380 and 390 px verified the home page, trip reveal, staff workspace, transfer-time preview and aircraft selector.
 
 December flight tools regression: 59 passed on MySQL 8.0.46 and 59 passed on MariaDB 10.4.28. Includes queue ownership/order, substitute flight filters, concurrent aircraft assignments, adjacent time windows, operator attribution and rollback of trigger records.

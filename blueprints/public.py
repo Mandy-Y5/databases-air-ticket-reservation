@@ -5,28 +5,47 @@ from db import execute
 from queries import Q
 
 bp=Blueprint('public',__name__)
+def requested_day(message):
+    try:
+        raw = request.args.get('date', '').strip()
+        start = parse_date(raw)
+        if start.isoformat() != raw:
+            raise ValueError
+        return start, start + timedelta(days=1)
+    except (ValueError, OverflowError):
+        g.errors['date'] = message
+        return None, None
+
+
 @bp.get('/')
 def home():
-    rows=[];date=request.args.get('date','');p=dict(source_filters(),start=None,end=None,now=now())
-    try:
-        if date:
-            p['start']=parse_date(date);p['end']=p['start']+timedelta(days=1)
-        rows=execute(Q['search'],p)
-    except (ValueError,OverflowError):g.errors['date']='Choose a valid departure date.'
-    return render_template('search.html',flights=rows,mode='search',airports=execute(Q['airports']))
+    # Only a bare visit browses inventory. Never broaden a partial search.
+    params = dict(source_filters(), start=None, end=None, now=now())
+    if any(k in request.args for k in ('source', 'destination', 'date')):
+        for key, label in [('source', 'departure'), ('destination', 'destination')]:
+            if not params[key]:
+                g.errors[key] = f'Enter a {label} city or airport.'
+        params['start'], params['end'] = requested_day('Choose a valid departure date.')
+    rows = [] if g.errors else execute(Q['search'], params)
+    return render_template('search.html', flights=rows, mode='search', airports=execute(Q['airports']))
+
 
 @bp.get('/status')
 def status():
-    rows=[];number=request.args.get('number','').strip();date=request.args.get('date','')
-    if number:
-        try:
-            start=parse_date(date) if date else None
-            if not start and not request.args.get('airline','').strip():raise ValueError('Airline or date required')
-            key=flight_key(request.args.get('airline','').strip(),number)
-            rows=execute(Q['status'],dict(key,start=start,end=start+timedelta(days=1) if start else None))
-        except InputError as error:g.errors[error.field]=str(error)
-        except (ValueError,OverflowError):g.errors['date']='Choose an airline or an arrival/departure date.'
-    return render_template('status.html',flights=rows,mode='status',airports=execute(Q['airports']))
+    rows = []
+    if request.args:
+        start, end = requested_day('Choose a valid departure or arrival date.')
+        number = request.args.get('number', '').strip()
+        airline = request.args.get('airline', '').strip()
+        if not number:
+            g.errors['number'] = 'Enter a flight number.'
+        if not g.errors:
+            try:
+                key = flight_key(airline, number)
+                rows = execute(Q['status'], dict(key, start=start, end=end))
+            except InputError as exc:
+                g.errors['number'] = str(exc)
+    return render_template('search.html', flights=rows, mode='status', airports=execute(Q['airports']))
 
 
 @bp.get('/alternatives/<airline>/<int:number>')
@@ -48,7 +67,7 @@ def weekend():
     from services import today
 
     day = today()
-    friday = day + timedelta(days=4-day.weekday())
+    friday = day + timedelta(days=(4-day.weekday()) % 7)
     selected = request.args.get('friday', friday.isoformat())
     origin = request.args.get('origin', '').strip()
     deadline = request.args.get('deadline', '22:00')
