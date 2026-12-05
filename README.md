@@ -57,9 +57,9 @@ Open a staff passenger manifest to access Connection impact. It uses aggregate c
 
 After seed-demo, optionally run `python -m flask --app app seed-planner-demo` once in your rehearsal database. This adds two planes, four future flights, two tickets and one waitlist entry in one transaction. It prints the Friday to select for the weekend example. See the [classroom demo card](docs/DECEMBER_DEMO_ZH.md).
 
-Customer, agent and airline staff workspaces share frosted navigation, cards, forms and reports. The account pages and workspace covers use the same orbital night photograph. DM Sans is used for interface text and tabular figures, and Bricolage Grotesque for display headings. Both fonts ship locally with their SIL Open Font Licenses in static/fonts.
+The classic illustrated layout uses frosted buttons, DM Sans and Bricolage Grotesque. Both fonts ship locally with their licenses.
 
-Nighttime Earth photograph: NASA / Expedition 40, Reid Wiseman, frame [ISS040-E-090540](https://images.nasa.gov/details/iss040e090540). The image is included locally.
+
 
 ## Demo logins
 

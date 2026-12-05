@@ -91,7 +91,6 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `static/fonts/bricolage-grotesque.woff2` | Locally hosted variable display sans serif for large headings. |
 | `static/fonts/DM-Sans-LICENSE.txt` | DM Sans Open Font License. |
 | `static/fonts/Bricolage-Grotesque-LICENSE.txt` | Bricolage Grotesque Open Font License. |
-| `static/images/orbit.jpg` | Locally packaged NASA night photograph credited in README. |
 | `templates/base.html` | HTML head, fonts/CDN, public header/footer or authenticated sidebar shell, shared flash messages. |
 | `templates/commission.html` | Agent commission page specialization of analytics. |
 | `templates/create_flight.html` | Admin flight form with own fleet, global airports, UTC timestamps, price and initial status. |
