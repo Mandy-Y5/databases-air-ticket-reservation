@@ -61,7 +61,8 @@ def status():
         finally:
             execute('SET @waypoint_staff=NULL')
     flash('Flight '+str(p['number'])+' is now '+p['status']+'.','success')
-    return redirect(url_for('staff.flights'))
+    filters={k:request.args[k] for k in ('view','source','destination','start','end','month') if k in request.args}
+    return redirect(url_for('staff.flights',**filters))
 
 
 @bp.route('/flights/new',methods=['GET','POST'])

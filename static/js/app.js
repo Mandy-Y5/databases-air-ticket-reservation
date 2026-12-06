@@ -1,3 +1,107 @@
-for (const button of document.querySelectorAll('[data-dismiss]')) button.addEventListener('click',()=>button.closest('.toast').remove());
-for (const button of document.querySelectorAll('[data-back]')) button.addEventListener('click',()=>history.back());
-for (const button of document.querySelectorAll('[data-menu]')) button.addEventListener('click',()=>{const menu=document.querySelector('.sidebar');const open=menu.classList.toggle('is-open');button.setAttribute('aria-expanded',String(open));});
+// Full Flask navigations keep the menu and content positions independently.
+// Store only numeric offsets and route paths within this tab, never form values.
+(() => {
+  const sidebar = document.querySelector('.sidebar');
+  const drawer = sidebar?.querySelector('.sidebar-body');
+  const toggle = sidebar?.querySelector('[data-menu]');
+  const mobile = matchMedia('(max-width: 900px)');
+  const page = location.pathname;
+  const key = 'waypoint.scroll.v1';
+  const read = () => {
+    try { return JSON.parse(sessionStorage.getItem(key)) || {}; }
+    catch { return {}; }
+  };
+  const write = state => {
+    try { sessionStorage.setItem(key, JSON.stringify(state)); } catch {}
+  };
+  const state = read();
+  const pending = state.pending;
+  delete state.pending;
+  if (page.startsWith('/auth/')) {
+    delete state.pages;
+    delete state.menu;
+  }
+  write(state);
+
+  function setOpen(open) {
+    if (!sidebar) return;
+    if (!open && sidebar.classList.contains('is-open')) {
+      write({...read(), menu:drawer.scrollTop});
+    }
+    sidebar.classList.toggle('is-open',open);
+    toggle.setAttribute('aria-expanded',String(open));
+    if (open) drawer.scrollTop = read().menu || 0;
+  }
+  toggle?.addEventListener('click',()=>setOpen(!sidebar.classList.contains('is-open')));
+  document.addEventListener('keydown',event=>{
+    if (event.key==='Escape' && sidebar?.classList.contains('is-open')) {
+      setOpen(false);
+      toggle.focus({preventScroll:true});
+    }
+  });
+  document.addEventListener('click',event=>{
+    if (sidebar && !sidebar.contains(event.target)) setOpen(false);
+    const dismiss=event.target.closest('[data-dismiss]');
+    if (dismiss) dismiss.closest('.toast').remove();
+    if (event.target.closest('[data-back]')) history.back();
+  });
+
+  function remember(target,menuLink=false,keepPosition=false,anchor=null) {
+    const next=read();
+    if (sidebar) next.menu=mobile.matches ? (sidebar.classList.contains('is-open') ? drawer.scrollTop : next.menu) : sidebar.scrollTop;
+    next.pages={...next.pages,[page]:window.scrollY};
+    next.pending={target,from:page,y:window.scrollY,menuLink,keepPosition,anchor,time:Date.now(),
+      tables:Array.from(document.querySelectorAll('.table-scroll'),t=>t.scrollLeft)};
+    write(next);
+  }
+  document.addEventListener('click',event=>{
+    const a=event.target.closest('a[href]');
+    if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||
+        event.shiftKey || event.altKey || a.target || a.origin!==location.origin || a.hash) return;
+    remember(a.pathname,!!a.closest('.sidebar nav'),!!a.closest('.search-tabs,.auth-segments,.role-picker,.page-tabs'));
+  });
+  document.addEventListener('submit',event=>{
+    if (event.defaultPrevented) return;
+    const form=event.target;
+    const number=form.querySelector('input[name=number][type=hidden]');
+    const anchor=form.matches('.inline-form') && number
+      ? {number:number.value,top:form.getBoundingClientRect().top} : null;
+    remember(new URL(form.action).pathname,false,false,anchor);
+  });
+
+  function restoreMenu() {
+    if (sidebar && !mobile.matches) sidebar.scrollTop=read().menu || 0;
+  }
+  restoreMenu();
+  mobile.addEventListener('change',()=>{setOpen(false);restoreMenu();});
+  window.addEventListener('pageshow',event=>{
+    if (event.persisted) { setOpen(false); restoreMenu(); }
+  });
+  if (location.hash || performance.getEntriesByType('navigation')[0]?.type!=='navigate') return;
+  const fresh=pending && Date.now()-pending.time<30000;
+  const same=fresh && pending.from===page;
+  const linked=fresh && pending.target===page;
+  const y=same || (linked && pending.keepPosition) ? pending.y :
+    linked && pending.menuLink ? state.pages?.[page] : undefined;
+  const anchor=same && pending.anchor;
+  const row=anchor && Array.from(document.querySelectorAll('.inline-form input[name=number]'))
+    .find(input=>input.value===anchor.number)?.form;
+  const error=document.querySelector('.field-error,.inline-alert.error');
+  if (same) document.querySelectorAll('.table-scroll').forEach((t,i)=>{t.scrollLeft=pending.tables[i] || 0;});
+  function restore() {
+    restoreMenu();
+    if (Number.isFinite(y)) window.scrollTo(0,y);
+    if (row) window.scrollBy(0,row.getBoundingClientRect().top-anchor.top);
+    if (error) {
+      const box=error.getBoundingClientRect();
+      if (box.top<(mobile.matches?80:12) || box.bottom>innerHeight)
+        (error.closest('.field') || error).scrollIntoView({block:'center'});
+    }
+  }
+  restore();
+  // Compensate for late font metrics only before the user starts interacting.
+  let touched=false;
+  for (const name of ['wheel','touchstart','pointerdown','keydown'])
+    window.addEventListener(name,()=>{touched=true;},{once:true,passive:true});
+  document.fonts.ready.then(()=>{if (!touched) restore();});
+})();

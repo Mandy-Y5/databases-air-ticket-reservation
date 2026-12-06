@@ -75,7 +75,7 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `start.bat` | Windows equivalent launcher with dependency setup and database check. |
 | `start.sh` | macOS/Linux launcher; verifies an already configured MySQL schema and starts the local app. |
 | `static/css/app.css` | Single hand-written responsive design system with requested CSS variables, fonts, colors and layouts. |
-| `static/js/app.js` | Dismissible toasts, mobile navigation and back-button enhancement. |
+| `static/js/app.js` | Menu and page scroll restoration, mobile drawer, feedback and back navigation. |
 | `docs/FEATURE_GUIDE_ZH_EN.md` | Chinese-English feature inventory and reproducible live demonstrations for seven additions. |
 | `docs/DECEMBER_DEMO_ZH.md` | December live review accounts, timed walkthrough, code review and submission instructions. |
 | `static/vendor/chartjs/chart.umd.js` | Bundled Chart.js 4.4.8 for offline report rendering. |

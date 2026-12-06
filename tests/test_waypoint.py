@@ -923,3 +923,11 @@ def test_passport_upgrade_is_repeatable(app):
     runner=app.test_cli_runner()
     for _ in range(2):
         assert runner.invoke(args=['upgrade-accounts']).exit_code==0
+
+
+def test_status_save_keeps_schedule_filters(client):
+    login(client,'staff','admin@ce.example')
+    r=post(client,'/staff/flights/status?view=all&source=PVG&destination=JFK',
+           dict(number=101,status='Delayed'))
+    assert r.status_code==302
+    assert r.location=='/staff/flights?view=all&source=PVG&destination=JFK'
