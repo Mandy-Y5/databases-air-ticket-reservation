@@ -17,8 +17,8 @@ function renderCharts(){
       backgroundColor:pie?['#326d74','#c8773c']:values.map((_,i)=>i===values.length-1?'#c8773c':'#326d74'),
       borderRadius:pie?0:5,borderWidth:pie?4:0,borderColor:'#fff',maxBarThickness:42,hoverBackgroundColor:pie?['#205461','#aa592b']:undefined}]},
       options:{responsive:true,maintainAspectRatio:false,cutout:pie?'68%':undefined,animation:{duration:350},
-        plugins:{legend:{display:pie,position:'bottom',labels:{padding:22,font:{size:12}}},tooltip:{callbacks:{label:c=>`${c.dataset.label||''}: ${Number(c.raw).toLocaleString('en-US',{maximumFractionDigits:2})}`}}},
-        scales:pie?{}:{x:{grid:{display:false},border:{display:false},ticks:{font:{family:'DM Sans',size:10},maxRotation:0,callback:function(v){return compact(this.getLabelForValue(v));}}},y:{beginAtZero:true,border:{display:false},grid:{color:'#EDF0F4'},ticks:{precision:0,padding:10,font:{family:'DM Sans',size:10}}}}}});
+        plugins:{legend:{display:pie,position:'bottom',labels:{padding:15,font:{size:12}}},tooltip:{callbacks:{label:c=>`${c.dataset.label||''}: ${Number(c.raw).toLocaleString('en-US',{maximumFractionDigits:2})}`}}},
+        scales:pie?{}:{x:{grid:{display:false},border:{display:false},ticks:{font:{family:'DM Sans',size:12},autoSkip:true,autoSkipPadding:18,maxRotation:0,callback:function(v){return compact(this.getLabelForValue(v));}}},y:{beginAtZero:true,border:{display:false},grid:{color:'#EDF0F4'},ticks:{precision:0,padding:10,font:{family:'DM Sans',size:12}}}}}});
   }
 }
 if (typeof Chart !== 'undefined' || !document.querySelector('[data-chart]')) {

@@ -1115,3 +1115,15 @@ def test_direct_entry_return_links_and_empty_alternatives(app,client):
         page=client.get('/staff/flights/101/'+suffix)
         assert b'class="return-link" href="/staff/flights/101/passengers"' in page.data
     assert b'Back to schedule' in client.get('/staff/flights/101/passengers').data
+
+
+@pytest.mark.parametrize('role,identity,path',[
+    ('customer','alice@example.com','/customer/spending'),
+    ('agent','agent@example.com','/agent/commission'),
+    ('staff','staff@ce.example','/staff/reports')])
+def test_report_displays_inclusive_dates(client,role,identity,path):
+    login(client,role,identity)
+    page=client.get(path,query_string=dict(start='2026-12-06',end='2026-12-06'))
+    assert page.status_code==200
+    assert b'2026-12-06 through 2026-12-06' in page.data
+    assert b'end exclusive' not in page.data

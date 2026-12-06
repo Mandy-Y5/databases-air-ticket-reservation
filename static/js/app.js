@@ -140,3 +140,30 @@
     document.getElementById('dismiss-overlap').onclick = () => warning.close();
   }
 }
+
+// Show the scrolling cue only when columns actually extend beyond the panel.
+for (const region of document.querySelectorAll('.table-scroll')) {
+  const table=region.querySelector('table');
+  if (!table) continue;
+  const hint=document.createElement('p');
+  hint.className='table-hint';
+  hint.textContent='Scroll sideways for more columns ↔';
+  region.before(hint);
+  function updateWidth() {
+    const wide=region.scrollWidth>region.clientWidth+1;
+    hint.hidden=!wide;
+    if (wide) {
+      region.tabIndex=0;
+      region.setAttribute('role','region');
+      region.setAttribute('aria-label',region.closest('.panel')?.querySelector('h2')?.textContent || 'Scrollable table');
+    } else {
+      for (const attr of ['tabindex','role','aria-label']) region.removeAttribute(attr);
+    }
+  }
+  updateWidth();
+  if (typeof ResizeObserver!=='undefined') {
+    const observer=new ResizeObserver(updateWidth);
+    observer.observe(region);
+    observer.observe(table);
+  }
+}

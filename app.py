@@ -1,5 +1,6 @@
 """Waypoint Flask factory and blueprint registration."""
 import os,secrets
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 import pymysql
@@ -28,6 +29,7 @@ def create_app(config=None):
     from cli import register_cli
     register_cli(app)
     app.jinja_env.globals.update(csrf_token=csrf_token,home_endpoint=home_endpoint)
+    app.jinja_env.filters['inclusive_end']=lambda end:end-timedelta(days=1)
     app.jinja_env.filters['commission']=lambda value:Decimal(str(value))*Decimal('0.10')
     app.jinja_env.filters['usd']=lambda value:format(value or 0,',.2f')
     app.jinja_env.filters['duration']=lambda minutes:str(int(minutes)//60)+'h '+str(int(minutes)%60).zfill(2)+'m'

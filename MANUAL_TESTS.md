@@ -103,3 +103,10 @@ All three roles use the same flight categories. On refresh, the demo advances fl
 - At desktop and phone widths, open a filtered search, follow Find alternatives and return. Verify the original search filters and scroll position. Check both a route with results and an empty 72-hour window.
 - From Overview open a waitlist, then alternative departures. Return twice. The traveler stays on the list. Selecting Leave waitlist is a separate action.
 - From the staff All tab open a passenger manifest, then a capacity or delay preview. Return to the manifest and then the filtered schedule. Direct visits use a safe parent link when no navigation trail is available.
+
+## Responsive text and reports
+
+- At 320 px, check the public navigation, a sold-out flight as a customer, both waitlist and alternative links, and the complete date controls in each role's reports.
+- Select the same start and through date. Both displayed dates should match the selected day. Compare the totals with purchases on that UTC date.
+- Resize a wide passenger table. The scrolling hint should appear only when columns extend beyond the panel. Tab to the table and use the arrow keys to read the remaining columns.
+- Check long account names, email addresses, airport names and large totals on narrow screens. Read the exact values in the tables below the charts when chart ticks are abbreviated.

@@ -1,3 +1,5 @@
+Readability update. MySQL and MariaDB each passed 121 tests. Chrome checked 40 role/page combinations at widths 320, 390, 651, 768, 901, 1024, 1200 and 1440 px. The final automated text geometry scan reported no collisions or clipped text in its sampled states. Additional checks covered long labels, large totals, chart sizing, keyboard scrolling in the manifest and inclusive report dates. Other browsers were not tested in this pass.
+
 Alternative departures and navigation. MySQL and MariaDB each passed 118 automated tests. Chrome layout checks covered 40 page and role combinations at 1440 and 390 px, including empty results, filtered search return, waitlist return and staff preview navigation. Earlier results follow.
 
 Waitlist navigation and duplicate booking copy. MySQL and MariaDB each passed 117 tests. Chrome checked the waitlist at 1440 and 390 pixels and return navigation to Overview.
