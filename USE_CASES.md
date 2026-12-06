@@ -889,3 +889,26 @@ UPDATE airline_staff SET password=%(password)s WHERE username=%(identity)s
 ```
 
 The private local SQLite store serializes reset and login attempts using BEGIN IMMEDIATE. Its accounts table tracks failures, cooldown and session generation by role and canonical identity. Its mail table is the simulated inbox. Exact parameterized statements are in account_security.py and blueprints/auth_routes.py. Successful reset consumes the message, clears the cooldown and increments the generation checked on protected requests. Registration verifies password confirmation before insertion. The customer unique index rejects duplicate issuing-country and passport-number pairs.
+
+### lock_customer
+
+Serialize purchases across channels before taking an inventory snapshot.
+
+```sql
+SELECT email FROM customer WHERE email=%(identity)s FOR UPDATE
+```
+
+### booking_conflicts
+
+Check exact duplicates and active overlapping intervals across airlines.
+
+```sql
+SELECT DISTINCT f.airline_name,f.flight_num,f.departure_time,f.arrival_time,
+       (f.airline_name=%(airline)s AND f.flight_num=%(number)s) AS same_flight
+FROM purchases p JOIN ticket t ON t.ticket_id=p.ticket_id
+JOIN flight f ON f.airline_name=t.airline_name AND f.flight_num=t.flight_num
+WHERE p.customer_email=%(customer)s AND f.status <> 'Cancelled'
+AND ((f.airline_name=%(airline)s AND f.flight_num=%(number)s)
+ OR (f.departure_time < %(arrival)s AND f.arrival_time > %(departure)s))
+ORDER BY same_flight DESC,f.departure_time,f.airline_name,f.flight_num
+```

@@ -43,7 +43,7 @@ qa.customer@example.com、qa.agent@example.com、qa_staff 是十月历史验收�
 1. Alice 登录，指出默认 Upcoming；切换 Past/All，并展示日期或路线筛选。
 2. 搜索并购买一个还有座位的未来航班。观察成功消息和新 ticket_id；到 My flights 找到这张票。
 3. 打开 My spending：默认过去一年总额、最近六个月分月数据；再选择自定义日期范围。
-4. 若重新排练的新库中 103 只有 1 席：买下最后一席，再次提交应提示 sold out。说明判断发生在后端。
+4. 若重新排练的新库中 103 只有 1 席：让 Clara 先打开确认页，另一位未持票客户买下最后一席，Clara 再提交应提示 sold out。说明判断发生在后端。
 5. 直接打开 /staff/permissions，应出现 403；点击 Log out，展示 goodbye。
 
 ## 第三幕：代理（3–4 分钟）
@@ -92,3 +92,15 @@ qa.customer@example.com、qa.agent@example.com、qa_staff 是十月历史验收�
 ## 正式结构特别演示
 
 可以让老师查看 ticket 与 purchases 分离，以及预创建未售 ticket 的复用；未售票不减少余票。现场按需要展示 schema.sql、purchase_details 视图及服务器 PREPARE 测试。新的航班号必须为正整数，例如 901；不要在创建表单输入字母前缀。
+
+## 购票边界 / Booking checks
+
+Alice 买 901。趁还有一席，再买同一班，应提示 already has a ticket。用独立隐私窗口登录代理 agent@example.com（ID 1001），替 Alice 重试，也应被拒绝。
+
+普通窗口退出 Alice，登录 clara@example.com（password123），打开 901 确认页，先不提交。隐私窗口代理替 bob@example.com 买最后一席，佣金增加 60 美元。回到 Clara 的旧页提交，应显示 sold out。名单只有 Alice 和 Bob。
+
+管理员另选空闲飞机创建 903，PVG → LHR，与 901 同日 10:00–16:00 UTC，620 美元。Alice 已买 901 后尝试买 903。弹窗列出 901 和时间。Go back 不出票。要实演 Book anyway，请在收入展示后操作，成功后两张票都保留。
+
+We block duplicate tickets for the same passenger across both booking channels. A different flight with overlapping times triggers a warning. We check availability again before issuing the ticket.
+
+已取消航班不参与时间比较。首尾相接不提醒，不检查最短转机时间。代理只看获授权航司的冲突详情。

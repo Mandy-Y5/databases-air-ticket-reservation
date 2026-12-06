@@ -1,3 +1,5 @@
+2026-12-06 booking review. MySQL and MariaDB each passed 110 tests. Coverage includes concurrent duplicate purchases, Clara at capacity, signed overlap confirmation, agent visibility, touching intervals, cancellation and a seat sold during confirmation. These are automated server tests. Earlier results follow.
+
 Account security release: 102 tests passed on MySQL and 102 on MariaDB. Chrome at 390 and 1440 px exercised confirmation mismatch, password visibility, simulated inbox, successful reset, rejection of the old password, new login and invalidation of a separate active session.
 
 December 6 registration update: 91 passed on MySQL and 91 on MariaDB. Chrome checked all registration roles at 390 and 1440 px. Map failure and consent tests use a controlled substitute. A separate live lookup matched Yangsi Road, Shanghai.

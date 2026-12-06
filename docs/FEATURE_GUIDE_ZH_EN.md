@@ -105,3 +105,15 @@ CSCI-SHU 213 · Databases Project 3
 | 换邮箱重复使用相同签发地和护照号，数据库拒绝。 | A unique index rejects duplicate issuing-country and passport-number pairs. |
 | 连续输错五次后暂停该身份账号登录五分钟。 | Five consecutive failed attempts trigger a five-minute account cooldown. |
 | 忘记密码使用本机模拟邮箱。最新链接 15 分钟内一次有效，重置后旧会话失效。 | The protected local inbox simulates delivery. Only the newest link works once within 15 minutes. Reset invalidates earlier sessions. |
+
+## 购票边界 / Booking checks
+
+Alice 买 901。趁还有一席，再买同一班，应提示 already has a ticket。用独立隐私窗口登录代理 agent@example.com（ID 1001），替 Alice 重试，也应被拒绝。
+
+普通窗口退出 Alice，登录 clara@example.com（password123），打开 901 确认页，先不提交。隐私窗口代理替 bob@example.com 买最后一席，佣金增加 60 美元。回到 Clara 的旧页提交，应显示 sold out。名单只有 Alice 和 Bob。
+
+管理员另选空闲飞机创建 903，PVG → LHR，与 901 同日 10:00–16:00 UTC，620 美元。Alice 已买 901 后尝试买 903。弹窗列出 901 和时间。Go back 不出票。要实演 Book anyway，请在收入展示后操作，成功后两张票都保留。
+
+We block duplicate tickets for the same passenger across both booking channels. A different flight with overlapping times triggers a warning. We check availability again before issuing the ticket.
+
+已取消航班不参与时间比较。首尾相接不提醒，不检查最短转机时间。代理只看获授权航司的冲突详情。

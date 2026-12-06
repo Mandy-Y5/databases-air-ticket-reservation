@@ -105,3 +105,12 @@
     window.addEventListener(name,()=>{touched=true;},{once:true,passive:true});
   document.fonts.ready.then(()=>{if (!touched) restore();});
 })();
+
+{
+  const warning = document.getElementById('schedule-warning');
+  if (warning && warning.showModal) {
+    warning.close();
+    warning.showModal();
+    document.getElementById('dismiss-overlap').onclick = () => warning.close();
+  }
+}

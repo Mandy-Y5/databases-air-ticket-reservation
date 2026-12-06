@@ -87,3 +87,9 @@ All anonymous protected GETs redirect to login. Missing/invalid CSRF yields 400.
 - Public search/status: 9999-12-31 and 0001-01-01 show field validation errors, no server exception.
 - Each role report: an overflowing end date or month returns controlled 400; a valid 9999-12-01 to 9999-12-30 range renders an empty result safely.
 - Customer registration: birth date 0001-01-01 is rejected before writing MySQL.
+
+## Passenger booking checks
+
+We block duplicate tickets for the same passenger across both booking channels. A different flight with overlapping times triggers a warning. We check availability again before issuing the ticket. The application locks the flight and customer before checking existing purchases. Imported or earlier orders remain unchanged. Cancelled flights and touching intervals do not trigger warnings. No transfer buffer is assumed. Agents see details only for assigned airlines. Confirmation expires after ten minutes or a changed conflict list.
+
+On a new two-seat flight, book for Alice, retry directly and via agent (both rejected). Open checkout as Clara before an agent buys the last seat for Bob. Submit as Clara and verify sold out and exactly two passengers. On a separate overlapping flight verify Go back leaves inventory unchanged and Book anyway issues one ticket.

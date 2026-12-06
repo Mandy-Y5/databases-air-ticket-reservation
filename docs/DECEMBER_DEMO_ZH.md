@@ -8,6 +8,7 @@
 
 | 身份 | 登录名 | 用途 |
 |---|---|---|
+| Customer | clara@example.com | 超售与候补 |
 | Customer | alice@example.com | 自购第一张票 |
 | Customer | bob@example.com | 接收并核对代理代购的第二张票 |
 | Booking agent | agent@example.com | 登录还需输入 ID 1001，可代理 China Eastern |
@@ -23,15 +24,15 @@
 | 0–2 分钟 | 注册新的 Customer，使用虚构资料和有效期在未来的护照。登录，进入 My flights，登出。在同一浏览器重新打开 /customer/flights。 | 新账号可登录，登出后需重新登录。 |
 | 2–3 分钟 | 以普通 Staff 登录，直接访问 /staff/airports。退出后改用 Admin 登录，打开 Airports，添加 DME / Moscow。 | 普通员工看到 403，管理员能在机场目录中看到新记录。 |
 | 3–5 分钟 | 在 Airplanes 新建编号 88、座位数 2 的飞机。用它创建 China Eastern 航班 901，PVG → DME，票价 600、状态 Upcoming。选演示日后两天的 09:00 UTC 起飞，当天 17:00 UTC 抵达。 | 新机场和飞机都能被选中，新航班出现在未来 30 天列表。 |
-| 5–8 分钟 | Alice 搜索新航班，打开两个该航班的购票确认标签页。在第一个页面购买一张。另一个浏览器会话用代理 1001 为 bob@example.com 买第二张。 | 两次购买得到不同票号，客户和代理共用两个座位。 |
-| 8–10 分钟 | 回到 Alice 保留的第二个确认页提交第三笔购票。刷新搜索结果。用 Bob 登录 My flights 核对第二张票。 | 旧页面提交也会被后端拒绝，搜索显示 Sold out。Bob 能看到代理代订的航班。 |
+| 5–8 分钟 | Alice 买 901。趁还有一席，再买同一班，应提示 already has a ticket。用独立隐私窗口登录代理 agent@example.com（ID 1001），替 Alice 重试，也应被拒绝。 | 仍剩一席。 |
+| 8–10 分钟 | 普通窗口退出 Alice，登录 clara@example.com（password123），打开 901 确认页，先不提交。隐私窗口代理替 bob@example.com 买最后一席，佣金增加 60 美元。回到 Clara 的旧页提交，应显示 sold out。名单只有 Alice 和 Bob。 | 第三位乘客无法超售。 |
 | 10–12 分钟 | 管理员查看 901 的乘客名单，打开 Revenue comparison。记录 Alice 的直购和 Bob 的代理购票两条路径。 | 名单恰好两人。报表的直购和代理收入各增加 600 美元，代理本单佣金为 60 美元。可在购票前记录基准金额以便比较。 |
 
 ## 四个加分功能怎样接进同一场演示
 
 1. **排班冲突**。建好 901 后，尝试给同一架 88 号飞机创建时间重叠的 902，屏幕会指出冲突航班。改为第二天同一时段、同样的 PVG → DME、票价 650，再保存。飞机上一班抵达时也允许开始下一班。
 2. **替代航班**。901 售罄后，在搜索结果点 Find alternatives。902 的出发时间、余票和价差 +50.00 会一起显示，可以直接进入其购票页。时间窗从原航班出发时刻起算 72 小时，只显示仍可购买的同机场对航班。
-3. **候补排位**。用开场新注册、且没有 901 机票的客户选择 Flight waitlist → Join waitlist，再从 Overview 的 My waitlists 查看排位。重复加入保留原位，退出后下一位自然递进。候补登记不出票，系统没有自动付款或通知流程。
+3. **候补排位**。用 Clara 选择 Flight waitlist → Join waitlist，再从 Overview 的 My waitlists 查看排位。重复加入保留原位，退出后下一位自然递进。候补登记不出票，系统没有自动付款或通知流程。
 4. **状态履历**。用 admin@ce.example（同时有 Operator 权限）将 901 从 Upcoming 改为 Delayed，再打开该航班的乘客名单。页下同时显示候补人数及变更前后状态、操作人和 UTC 时间。重复保存相同状态不会增加记录。可打开 schema.sql 的 record_flight_status 解释数据库触发器。
 
 在 12 分钟流程中，提前在独立排练库准备一班同路线备选，现场重点做排班冲突和售罄后的选择。其余功能按剩余时间展开。
@@ -73,3 +74,15 @@
 5. 验证旧密码失败、新密码成功。若另一浏览器之前已登录同一账号，刷新受保护页面应要求重新登录。旧链接不能再次提交。
 
 英文：We simulate email delivery locally. The newest link expires after fifteen minutes and can only be used once. Changing the password invalidates existing sessions. The database also prevents duplicate passports from the same issuing country.
+
+## 购票边界 / Booking checks
+
+Alice 买 901。趁还有一席，再买同一班，应提示 already has a ticket。用独立隐私窗口登录代理 agent@example.com（ID 1001），替 Alice 重试，也应被拒绝。
+
+普通窗口退出 Alice，登录 clara@example.com（password123），打开 901 确认页，先不提交。隐私窗口代理替 bob@example.com 买最后一席，佣金增加 60 美元。回到 Clara 的旧页提交，应显示 sold out。名单只有 Alice 和 Bob。
+
+管理员另选空闲飞机创建 903，PVG → LHR，与 901 同日 10:00–16:00 UTC，620 美元。Alice 已买 901 后尝试买 903。弹窗列出 901 和时间。Go back 不出票。要实演 Book anyway，请在收入展示后操作，成功后两张票都保留。
+
+We block duplicate tickets for the same passenger across both booking channels. A different flight with overlapping times triggers a warning. We check availability again before issuing the ticket.
+
+已取消航班不参与时间比较。首尾相接不提醒，不检查最短转机时间。代理只看获授权航司的冲突详情。

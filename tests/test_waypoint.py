@@ -121,7 +121,7 @@ def test_past_cancelled_and_sold_out(client,app):
 
 def test_concurrent_last_seat(app):
     clients=[app.test_client(),app.test_client()]
-    for c in clients:login(c)
+    for c,name in zip(clients,['alice','bob']):login(c,identity=name+'@example.com')
     def purchase(c):return post(c,'/customer/purchase',{'airline':'China Eastern','number':'103'}).status_code
     with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(purchase,clients))
     assert sorted(results)==[302,400]
@@ -347,6 +347,10 @@ def test_supplied_project2_import_accounts_results_and_unknown_dates(client,app)
         future=now()+timedelta(days=10)
         execute('UPDATE flight SET departure_time=%(future)s,arrival_time=%(arrival)s WHERE flight_num=%(number)s',{'future':future,'arrival':future+timedelta(hours=15),'number':'587'})
     assert b'>587<' in client.get('/').data
+    assert b'already has a ticket' in post(client,'/customer/purchase',{'airline':'China Eastern','number':'587'}).data
+    post(client,'/auth/logout')
+    assert post(client,'/auth/register',customer_fields()).status_code==302
+    assert login(client,identity='fresh@example.com').status_code==302
     assert post(client,'/customer/purchase',{'airline':'China Eastern','number':'587'}).status_code==302
     with app.app_context():
         new_id=one('SELECT MAX(ticket_id) AS n FROM ticket')['n']
@@ -456,7 +460,7 @@ def test_official_unsold_ticket_inventory_is_not_a_sale_and_is_reused(client,app
 def test_official_unsold_last_seat_is_serialized(app):
     with app.app_context():execute('INSERT INTO ticket VALUES(9000,\'China Eastern\',103)')
     clients=[app.test_client(),app.test_client()]
-    for c in clients:login(c)
+    for c,name in zip(clients,['alice','bob']):login(c,identity=name+'@example.com')
     def reserve(c):return post(c,'/customer/purchase',{'airline':'China Eastern','number':'103'}).status_code
     with ThreadPoolExecutor(max_workers=2) as pool:assert sorted(pool.map(reserve,clients))==[302,400]
     with app.app_context():
@@ -593,8 +597,13 @@ def test_final_demo_two_seats_shared_by_customer_and_agent(app, client):
     assert login(agent, 'agent', 'agent@example.com').status_code == 302
     assert login(client, identity='alice@example.com').status_code == 302
     assert post(client, '/customer/purchase', flight).status_code == 302
+    assert b'already has a ticket' in post(client,'/customer/purchase',flight).data
+    assert b'already has a ticket' in post(agent,'/agent/purchase',dict(flight,customer='alice@example.com')).data
+    clara=app.test_client()
+    assert login(clara,identity='clara@example.com').status_code==302
+    assert clara.get('/customer/purchase',query_string=flight).status_code==200
     assert post(agent, '/agent/purchase', dict(flight, customer='bob@example.com')).status_code == 302
-    rejected = post(client, '/customer/purchase', flight)
+    rejected = post(clara, '/customer/purchase', flight)
     assert rejected.status_code == 400 and b'sold out' in rejected.data
     with app.app_context():
         buyers = execute("""
@@ -931,3 +940,71 @@ def test_status_save_keeps_schedule_filters(client):
            dict(number=101,status='Delayed'))
     assert r.status_code==302
     assert r.location=='/staff/flights?view=all&source=PVG&destination=JFK'
+
+
+@pytest.mark.parametrize('via_agent',[False,True])
+def test_overlap_requires_current_consent(app,client,via_agent):
+    import re
+    login(client)
+    assert post(client,'/customer/purchase',dict(airline='Waypoint Air',number='201')).status_code==302
+    data=dict(airline='China Eastern',number='101')
+    path='/customer/purchase'
+    if via_agent:
+        login(client,'agent','agent@example.com')
+        data['customer']='alice@example.com'
+        path='/agent/purchase'
+    warning=post(client,path,data)
+    assert b'Book anyway' in warning.data
+    if via_agent:
+        assert b'Another airline' in warning.data and b'Waypoint Air 201' not in warning.data
+    else:
+        assert b'Waypoint Air 201' in warning.data
+    token=re.search(rb'name="ack" value="([^"]+)"',warning.data)[1].decode()
+    assert b'Book anyway' in post(client,path,dict(data,ack='invalid')).data
+    with app.app_context():
+        assert one('SELECT COUNT(*) n FROM purchases')['n']==61
+    assert post(client,path,dict(data,ack=token)).status_code==302
+    assert b'already has a ticket' in post(client,path,dict(data,ack=token)).data
+
+
+def test_duplicate_race_across_channels(app,client):
+    agent=app.test_client()
+    login(client)
+    login(agent,'agent','agent@example.com')
+    data=dict(airline='China Eastern',number='101')
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        a=pool.submit(post,client,'/customer/purchase',data)
+        b=pool.submit(post,agent,'/agent/purchase',dict(data,customer='alice@example.com'))
+        assert sorted([a.result().status_code,b.result().status_code])==[302,400]
+
+
+@pytest.mark.parametrize('boundary',['touching','cancelled','partial'])
+def test_conflict_boundaries(app,client,boundary):
+    login(client)
+    assert post(client,'/customer/purchase',dict(airline='Waypoint Air',number='201')).status_code==302
+    with app.app_context():
+        if boundary=='cancelled':
+            execute("UPDATE flight SET status='Cancelled' WHERE airline_name='Waypoint Air' AND flight_num=201")
+        else:
+            execute("UPDATE flight SET departure_time=arrival_time-INTERVAL %(minutes)s MINUTE,arrival_time=arrival_time+INTERVAL 3 HOUR WHERE airline_name='China Eastern' AND flight_num=101",dict(minutes=int(boundary=='partial')))
+    result=post(client,'/customer/purchase',dict(airline='China Eastern',number='101'))
+    if boundary=='partial':
+        assert b'Book anyway' in result.data
+    else:
+        assert result.status_code==302
+
+
+def test_agent_visible_overlap_and_last_seat_recheck(app,client):
+    import re
+    login(client)
+    assert post(client,'/customer/purchase',dict(airline='Waypoint Air',number='203')).status_code==302
+    with app.app_context():
+        execute("INSERT INTO booking_agent_work_for VALUES ('agent@example.com','Waypoint Air')")
+    login(client,'agent','agent@example.com')
+    data=dict(airline='China Eastern',number='103',customer='alice@example.com')
+    warning=post(client,'/agent/purchase',data)
+    assert b'Waypoint Air 203' in warning.data
+    token=re.search(rb'name="ack" value="([^"]+)"',warning.data)[1].decode()
+    assert post(client,'/agent/purchase',dict(data,customer='bob@example.com')).status_code==302
+    denied=post(client,'/agent/purchase',dict(data,ack=token))
+    assert denied.status_code==400 and b'sold out' in denied.data

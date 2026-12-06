@@ -2,7 +2,9 @@
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal,InvalidOperation,ROUND_HALF_UP
 from collections import defaultdict
-import re
+import re, hashlib
+from flask import current_app
+from itsdangerous import TimestampSigner, BadSignature
 from dateutil.relativedelta import relativedelta
 from flask import abort,flash,g,redirect,render_template,request,url_for
 from db import execute,one,transaction
@@ -120,10 +122,34 @@ def purchase_page():
                 locked=one(Q['lock_flight'],p)
                 if locked['departure_time']<=now() or locked['status'].lower() not in ('upcoming','delayed'):
                     raise InputError('purchase','This flight has departed or is no longer available for purchase.')
-                if not one(Q['customer_user'],{'identity':customer}):raise InputError('customer','This customer must register before you can reserve a ticket.')
+                passenger=one(Q['lock_customer'],{'identity':customer})
+                if not passenger:raise InputError('customer','This customer must register before you can reserve a ticket.')
                 if g.user['role']=='agent' and not one(Q['agent_assignment'],dict(p,identity=g.user['identity'])):
                     abort(403,'Your agent account has not been assigned to this airline. Ask an airline Admin for access.')
+                customer=passenger['email']
+                conflicts=execute(Q['booking_conflicts'],dict(p,customer=customer,
+                    departure=locked['departure_time'],arrival=locked['arrival_time']))
+                if conflicts and conflicts[0]['same_flight']:
+                    raise InputError('purchase','This passenger already has a ticket for this flight.')
                 if one(Q['count_sold'],p)['sold']>=locked['seats']:raise InputError('purchase','This flight is sold out. Please choose another departure.')
+                if conflicts:
+                    # Bind consent to the exact itinerary. Never hold locks while the user decides.
+                    context=(g.user['role'],g.user['identity'],customer,locked,conflicts)
+                    digest=hashlib.sha256(repr(context).encode()).hexdigest().encode()
+                    signer=TimestampSigner(current_app.secret_key,salt='booking-overlap')
+                    try:
+                        accepted=signer.unsign(request.form.get('ack',''),max_age=600)==digest
+                    except BadSignature:
+                        accepted=False
+                    if not accepted:
+                        visible=conflicts
+                        if g.user['role']=='agent':
+                            allowed={a for a in {f['airline_name'] for f in conflicts}
+                                     if one(Q['agent_assignment'],dict(identity=g.user['identity'],airline=a))}
+                            visible=[f if f['airline_name'] in allowed else None for f in conflicts]
+                        return render_template('purchase.html',title='Review schedule conflict',
+                            subtitle='No ticket has been issued.',flight=flight,customer=customer,
+                            conflicts=visible,ack=signer.sign(digest).decode())
                 available=one(Q['available_ticket'],p)
                 ticket_id=available['ticket_id'] if available else execute(Q['insert_ticket'],p)['lastrowid']
                 data=dict(p,ticket_id=ticket_id,customer=customer,purchase_date=today(),

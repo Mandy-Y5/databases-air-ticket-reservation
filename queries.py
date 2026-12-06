@@ -246,3 +246,15 @@ define('reset_agent','Reset only the agent identified by the local message.',
        'UPDATE booking_agent SET password=%(password)s WHERE email=%(identity)s')
 define('reset_staff','Reset only the staff username identified by the local message.',
        'UPDATE airline_staff SET password=%(password)s WHERE username=%(identity)s')
+
+define('lock_customer','Serialize purchases across channels before taking an inventory snapshot.',
+       'SELECT email FROM customer WHERE email=%(identity)s FOR UPDATE')
+define('booking_conflicts','Check exact duplicates and active overlapping intervals across airlines.',
+       """SELECT DISTINCT f.airline_name,f.flight_num,f.departure_time,f.arrival_time,
+       (f.airline_name=%(airline)s AND f.flight_num=%(number)s) AS same_flight
+FROM purchases p JOIN ticket t ON t.ticket_id=p.ticket_id
+JOIN flight f ON f.airline_name=t.airline_name AND f.flight_num=t.flight_num
+WHERE p.customer_email=%(customer)s AND f.status <> 'Cancelled'
+AND ((f.airline_name=%(airline)s AND f.flight_num=%(number)s)
+ OR (f.departure_time < %(arrival)s AND f.arrival_time > %(departure)s))
+ORDER BY same_flight DESC,f.departure_time,f.airline_name,f.flight_num""")

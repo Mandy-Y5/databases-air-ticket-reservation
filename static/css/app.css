@@ -127,3 +127,14 @@ button:hover,.button:hover,.search-tabs a:hover{filter:brightness(.96)}
 }
 .workspace-content>.toast-stack:not(:empty){position:sticky;top:12px;z-index:8}
 @media(max-width:900px){.workspace-content>.toast-stack:not(:empty){top:80px}}
+
+#schedule-warning {
+  position:fixed; inset:0; margin:auto; width:min(31rem,92vw); max-height:85vh;
+  overflow:auto; padding:1.6rem; border:1px solid #c7d6df; border-radius:24px;
+  background:#f8fbff; color:#152f42; box-shadow:0 24px 90px #061b3440;
+}
+#schedule-warning:not([open]) {display:none}
+#schedule-warning::backdrop {background:#091f395c;backdrop-filter:blur(6px)}
+#schedule-warning :is(p,li,form) {margin-top:1rem;line-height:1.55}
+#schedule-warning form {display:flex;flex-wrap:wrap;gap:.7rem}
+#dismiss-overlap {background:#e4edf5;color:#16374d}
