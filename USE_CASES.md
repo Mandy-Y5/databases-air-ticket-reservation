@@ -877,3 +877,15 @@ WITH travelers AS (
     FROM ranked WHERE sequence_num=1 AND departure_airport=%(destination)s
     GROUP BY departure_time ORDER BY departure_time
 ```
+
+### Account recovery and login protection
+
+POST /auth/forgot looks up the selected role using customer_user, agent_user or staff_user. The response is identical for unknown accounts. Only the newest 15-minute message remains. POST /auth/demo-inbox requires loopback access and the separate presenter key. POST /auth/reset takes its role and identity from the matching message. The three fixed password updates are:
+
+```sql
+UPDATE customer SET password=%(password)s WHERE email=%(identity)s
+UPDATE booking_agent SET password=%(password)s WHERE email=%(identity)s
+UPDATE airline_staff SET password=%(password)s WHERE username=%(identity)s
+```
+
+The private local SQLite store serializes reset and login attempts using BEGIN IMMEDIATE. Its accounts table tracks failures, cooldown and session generation by role and canonical identity. Its mail table is the simulated inbox. Exact parameterized statements are in account_security.py and blueprints/auth_routes.py. Successful reset consumes the message, clears the cooldown and increments the generation checked on protected requests. Registration verifies password confirmation before insertion. The customer unique index rejects duplicate issuing-country and passport-number pairs.

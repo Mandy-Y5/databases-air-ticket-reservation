@@ -60,6 +60,11 @@ def load_identity():
         if not expected or not actual.isascii() or not hmac.compare_digest(expected,actual):abort(400,'Your form has expired. Reload the page and try again.')
     role=session.get('role');identity=session.get('identity')
     if role not in ROLE_QUERY or not identity:return
+    from account_security import state,key,version
+    with state() as db:
+        if session.get('epoch',0)!=version(db,key(role,identity)):
+            session.clear()
+            return
     user=one(Q[ROLE_QUERY[role]],{'identity':identity})
     if not user:session.clear();return
     user.update(role=role,identity=identity)

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% from 'partials/forms.html' import input,csrf with context %}
+{% block content %}
+<section class="panel recovery">
+<p class="eyebrow">WAYPOINT · CLASSROOM DEMO</p>
+{% if mode=='forgot' %}
+<h1>Forgot password?</h1>
+{% if enabled %}
+<p>Messages stay on this computer. No real email is sent. Staff messages are addressed to the registered username.</p>
+<form method="post" action="{{ url_for('auth_routes.forgot') }}">{{ csrf() }}
+<div class="field"><label for="role">Account type</label><select name="role" id="role">
+{% for k,label in [('customer','Customer'),('agent','Booking agent'),('staff','Airline staff')] %}<option value="{{ k }}" {{ 'selected' if role==k }}>{{ label }}</option>{% endfor %}
+</select></div>
+{{ input('identity','Registered email or staff username',maxlen=50) }}
+<button class="button button-amber">Send reset link</button></form>
+<a class="text-link" href="{{ url_for('auth_routes.inbox') }}">Open local demo inbox</a>
+{% else %}<p>The local demo inbox is disabled. Ask the presenter to enable it.</p>{% endif %}
+{% elif mode=='inbox' %}
+<h1>Local demo inbox</h1><p>Presenter access only. This simulated inbox contains reset links for all demo roles.</p>
+{% if messages is none %}
+<form method="post">{{ csrf() }}{{ input('pin','Inbox access key','password',autocomplete='off') }}
+<button class="button">Open inbox</button></form>
+{% else %}
+{% for m in messages %}<article class="panel"><strong>{{ m.recipient }}</strong> · {{ m.role }}
+<p>Single use · expires 15 minutes after request</p>
+<a class="button" href="{{ url_for('auth_routes.reset') }}#{{ m.token }}">Reset password</a></article>
+{% else %}<p>No active messages. Request a new reset link.</p>{% endfor %}
+{% endif %}
+{% else %}
+<h1>Choose a new password</h1>
+<p>Changing your password signs this account out on all devices.</p>
+<form method="post">{{ csrf() }}
+<input type="hidden" id="reset-token" name="token" value="{{ request.form.get('token','') }}">
+{% if errors.token %}<p class="field-error" role="alert">{{ errors.token }}</p>{% endif %}
+<noscript>Enable JavaScript to open the reset link.</noscript>
+{{ input('password','New password','password',maxlen=16,minlen=8,help=hint,pattern='(?=.*[A-Za-z])(?=.*[0-9]).{8,16}',autocomplete='new-password') }}
+{{ input('confirm_password','Confirm password','password',maxlen=16,autocomplete='new-password') }}
+<button class="button button-amber">Save new password</button></form>
+<a class="text-link" href="{{ url_for('auth_routes.forgot') }}">Request another link</a>
+{% endif %}
+<a class="text-link" href="{{ url_for('auth_routes.login',role=role|default('customer')) }}">Back to sign in</a>
+</section>
+{% endblock %}

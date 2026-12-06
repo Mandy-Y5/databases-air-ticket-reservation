@@ -7,6 +7,9 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `registration.py` | Registration rules, offline address matching and opt-in road lookup. |
 | `data/places.json.gz` | Adapted GeoNames country, region and city directory. Attribution in README. |
 | `data/streets.json` | Small classroom road list. |
+| `account_security.py` | Local inbox, login cooldowns and session generations. |
+| `templates/recovery.html` | Request, presenter inbox and reset forms. |
+| `static/password-controls.js` | Password confirmation, visibility and reset fragment handling. |
 | `.env.example` | Non-secret environment variable examples; not automatically loaded. |
 | `.gitignore` | Keeps runtime databases/state, virtual environments, secrets, logs and caches out of Git. |
 | `FILES.md` | This file-by-file submission inventory. |

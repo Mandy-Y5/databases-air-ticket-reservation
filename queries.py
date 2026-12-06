@@ -239,3 +239,10 @@ define('weekend_pairs', 'Round trips with seats on both legs, within the selecte
         AND o.price+r.price<=%(budget)s
     ORDER BY total, stay_minutes DESC, depart, outbound_airline, outbound_number, return_airline, return_number
     LIMIT 12""")
+
+define('reset_customer','Reset only the customer identified by the local message.',
+       'UPDATE customer SET password=%(password)s WHERE email=%(identity)s')
+define('reset_agent','Reset only the agent identified by the local message.',
+       'UPDATE booking_agent SET password=%(password)s WHERE email=%(identity)s')
+define('reset_staff','Reset only the staff username identified by the local message.',
+       'UPDATE airline_staff SET password=%(password)s WHERE username=%(identity)s')

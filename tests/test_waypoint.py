@@ -851,7 +851,7 @@ def test_map_requires_consent_and_handles_misses_and_outages(client,monkeypatch)
     assert b'lookup unavailable' in post(client,'/auth/register',data).data
     assert post(client,'/auth/register',data).status_code==302
     assert calls[0]==('Another Road','Shanghai','Shanghai',{'cn'})
-    data.update(email='manual@example.com',street_check='manual')
+    data.update(email='manual@example.com',passport_number='MANUAL44',street_check='manual')
     assert post(client,'/auth/register',data).status_code==302 and len(calls)==3
 
 
@@ -859,3 +859,67 @@ def test_map_requires_consent_and_handles_misses_and_outages(client,monkeypatch)
 def test_password_length_boundaries(client,length,expected):
     data=dict(customer_fields(),password='a'*(length-1)+'1')
     assert post(client,'/auth/register',data).status_code==expected
+
+
+def test_confirmation_and_passport_pair(client):
+    data=customer_fields()
+    assert post(client,'/auth/register',dict(data,confirm_password='Other123')).status_code==400
+    assert post(client,'/auth/register',data).status_code==302
+    data.update(email='another@example.com',passport_number='fake123')
+    assert b'passport is already registered' in post(client,'/auth/register',data).data
+    assert post(client,'/auth/register',dict(data,passport_country='Canada')).status_code==302
+
+
+@pytest.mark.parametrize('role,identity',[('customer','alice@example.com'),('agent','agent@example.com'),('staff','staff@ce.example')])
+def test_local_recovery(client,app,monkeypatch,role,identity):
+    import re
+    import account_security as sec
+    monkeypatch.setenv('WAYPOINT_MAILBOX_PIN','only-for-this-test')
+    other=app.test_client()
+    assert login(other,role,identity).status_code==302
+    def send():
+        assert post(client,'/auth/forgot',dict(role=role,identity=identity)).status_code==302
+        inbox=post(client,'/auth/demo-inbox',dict(pin='only-for-this-test'))
+        return re.search(rb'/auth/reset#([\w-]+)',inbox.data)[1].decode()
+    assert post(client,'/auth/demo-inbox',dict(pin='bad')).status_code==403
+    old=send()
+    new=send()
+    def reset(token):
+        return post(client,'/auth/reset',dict(token=token,password='Changed88',confirm_password='Changed88'))
+    assert reset(old).status_code==400
+    with app.app_context(),sec.state() as db:
+        db.execute('UPDATE mail SET expires=0')
+    assert reset(new).status_code==400
+    token=send()
+    assert reset(token).status_code==302
+    assert reset(token).status_code==400
+    assert other.get('/'+role+'/home').status_code==302
+    assert login(client,role,identity).status_code==401
+    assert login(client,role,identity,'Changed88').status_code==302
+
+
+def test_limit_and_release(client,app):
+    import account_security as sec
+    for _ in range(5):
+        response=login(client,password='incorrect')
+    assert b'Too many attempts' in response.data
+    assert login(client).status_code==401
+    assert login(client,identity='bob@example.com').status_code==302
+    with app.app_context(),sec.state() as db:
+        db.execute('UPDATE accounts SET until_ts=1')
+    assert login(client).status_code==302
+
+
+def test_mailbox_opt_in_and_local_only(client,monkeypatch):
+    monkeypatch.setenv('WAYPOINT_MAILBOX_PIN','')
+    assert client.get('/auth/demo-inbox').status_code==404
+    monkeypatch.setenv('WAYPOINT_MAILBOX_PIN','private-demo-key')
+    assert client.get('/auth/demo-inbox',environ_base={'REMOTE_ADDR':'192.0.2.1'}).status_code==404
+    assert client.get('/auth/demo-inbox').status_code==200
+    assert client.post('/auth/reset',data={}).status_code==400
+
+
+def test_passport_upgrade_is_repeatable(app):
+    runner=app.test_cli_runner()
+    for _ in range(2):
+        assert runner.invoke(args=['upgrade-accounts']).exit_code==0

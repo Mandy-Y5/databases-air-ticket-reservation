@@ -60,3 +60,5 @@ The existing documented rules remain: purchase-date spending/sales/commissions e
 ## December flight features
 
 Two additional tables, flight_waitlist and flight_status_history, reference the official flight key. Waitlist membership also references the customer. The record_flight_status trigger records actual old/new transitions in the same transaction as the update. Updates made through the Operator route include the authenticated username. A direct database change has a NULL actor unless the session has explicitly set the actor variable. This history is operational data, not a tamper-proof audit log.
+
+December account validation extension: customer now has an additional UNIQUE index uq_passport on (passport_country,passport_number). The original email primary key and foreign keys are unchanged. Existing installations use upgrade-accounts. Incoming data must also respect this pair constraint.

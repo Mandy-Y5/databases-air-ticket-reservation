@@ -96,3 +96,12 @@ CSCI-SHU 213 · Databases Project 3
 | 最近一次应用回归在 MySQL 和 MariaDB 各通过 62 项测试。提交材料含源码、文件说明、用例及 SQL、测试记录、贡献表和演示资料。 | The latest application regression run passed 62 tests on each of MySQL and MariaDB. Submission materials include source code, file descriptions, use cases and SQL, test records, contributions and rehearsal materials. |
 
 [安装与启动 / Setup](../README.md) · [课堂操作卡 / Timed rehearsal](DECEMBER_DEMO_ZH.md) · [用例与查询 / Use cases and SQL](../USE_CASES.md) · [结构对照 / Schema alignment](OFFICIAL_SCHEMA_ALIGNMENT.md)
+
+## Additional account controls / 补充账号安全演示
+
+| 中文 | English |
+|---|---|
+| 注册时两次密码必须一致。Show / Hide 切换可见性。 | Registration requires matching passwords. Toggle visibility with Show / Hide. |
+| 换邮箱重复使用相同签发地和护照号，数据库拒绝。 | A unique index rejects duplicate issuing-country and passport-number pairs. |
+| 连续输错五次后暂停该身份账号登录五分钟。 | Five consecutive failed attempts trigger a five-minute account cooldown. |
+| 忘记密码使用本机模拟邮箱。最新链接 15 分钟内一次有效，重置后旧会话失效。 | The protected local inbox simulates delivery. Only the newest link works once within 15 minutes. Reset invalidates earlier sessions. |

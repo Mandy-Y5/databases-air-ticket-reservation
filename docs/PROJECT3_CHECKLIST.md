@@ -14,9 +14,9 @@ The following checks use the supplied Part 3 specification and the final-class d
 | Agent (p. 4) | Assignment and existing customer required. Seed aggregate regression checks 19 sales and USD 1,242 commission over the full fixture period. Duplicate numeric IDs remain isolated by email. |
 | Staff (pp. 4–6) | Cross-airline requests and unauthorized Admin/Operator actions fail. The 30-day list excludes cancellations. Schedule retains them. Seed revenue checks USD 7,565 direct and USD 12,420 assisted over the full fixture period. |
 | Live demo | test_final_demo_two_seats_shared_by_customer_and_agent exercises the staff denial, admin setup, both buyer roles and a rejected third purchase. See DECEMBER_DEMO_ZH.md for rehearsal. |
-| Submission (pp. 8–9) | All 59 registered query templates appear in USE_CASES.md. Human submissions and actual contribution claims remain unverified. |
+| Submission (pp. 8–9) | All 62 registered query templates appear in USE_CASES.md. Human submissions and actual contribution claims remain unverified. |
 
-91 tests passed independently on MySQL and MariaDB. Desktop and mobile browser checks covered required fields, reset, historical status and three role workspaces. Older counts and screenshots below describe earlier revisions. These checks cannot predict hidden grading cases.
+102 tests passed independently on MySQL and MariaDB. Desktop and mobile browser checks covered required fields, reset, historical status and three role workspaces. Older counts and screenshots below describe earlier revisions. These checks cannot predict hidden grading cases.
 
 ## Required features
 

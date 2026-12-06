@@ -34,7 +34,8 @@ def test_app():
     return app
 
 @pytest.fixture
-def app(test_app):
+def app(test_app,tmp_path,monkeypatch):
+    monkeypatch.setattr(test_app,"instance_path",str(tmp_path))
     with test_app.app_context():
         for sql in RESET.split(';'):
             if sql.strip():execute(sql)
@@ -49,7 +50,10 @@ def csrf(client):
     with client.session_transaction() as s:return s['csrf']
 
 def post(client,path,data=None,**kwargs):
-    data=dict(data or {});data['csrf']=csrf(client)
+    data=dict(data or {})
+    if path=='/auth/register':
+        data.setdefault('confirm_password',data.get('password',''))
+    data['csrf']=csrf(client)
     return client.post(path,data=data,**kwargs)
 
 def login(client,role='customer',identity='alice@example.com',password='password123',agent_id=None):

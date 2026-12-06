@@ -69,7 +69,8 @@ CREATE TABLE customer (
     passport_expiration date NOT NULL,
     passport_country varchar(50) NOT NULL,
     date_of_birth date NOT NULL,
-    PRIMARY KEY (email)
+    PRIMARY KEY (email),
+    UNIQUE KEY uq_passport (passport_country,passport_number)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE flight (

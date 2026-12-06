@@ -61,3 +61,15 @@
 使用虚构资料和未注册邮箱。密码先填 abcdefgh，再改成 Demo2026。护照号先试 A1，再填 DEMO123456。到期日选昨天应被拒绝，改为 2030-12-31。签发地选 China。电话先试 123，再填 13812345678。地址填 567 / Yangsi Road / Shanghai / Shanghai，选择默认离线检查。把省州改成 California 可演示不匹配。后端退回表单后重新输入密码。每次只演示一项错误，最后再成功提交。
 
 英文讲解：We validate new registrations on the server. We check phone numbering rules, passport format and expiry, and city–region pairs. Street lookup is optional and requires consent. Manual confirmation does not prove the address exists.
+
+### 账号安全演示（建议只选一项现场展示）
+
+先按 README 启用本地模拟邮箱并私下保存演示口令。只用刚注册的练习客户，不修改 Alice、Bob、代理或管理员。每次排练换一个邮箱及护照号。
+
+1. 两次密码故意填不同，点击 Show / Hide，改成一致后完成注册。
+2. 换一个邮箱，重复相同签发地和护照号，提交应失败。
+3. 可选：同一练习账号连续输错五次。正确密码也会暂时被拒绝。等待五分钟或完成重置。
+4. Sign in → Forgot password? → 选择身份并填邮箱（员工填用户名）→ Send reset link → Open local demo inbox。私下输入演示口令，选对收件人，点 Reset password。两次填写不同于旧密码的新密码。
+5. 验证旧密码失败、新密码成功。若另一浏览器之前已登录同一账号，刷新受保护页面应要求重新登录。旧链接不能再次提交。
+
+英文：We simulate email delivery locally. The newest link expires after fifteen minutes and can only be used once. Changing the password invalidates existing sessions. The database also prevents duplicate passports from the same issuing country.

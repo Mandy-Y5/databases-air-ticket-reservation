@@ -13,6 +13,29 @@ def execute_script(path, after_marker=None):
 
 
 def register_cli(app):
+    @app.cli.command('enable-demo-inbox')
+    def enable_demo_inbox():
+        """Generate a private local presenter key. Never commit or share this file."""
+        import secrets,os
+        root=Path(app.instance_path)
+        root.mkdir(parents=True,exist_ok=True)
+        path=root/'demo-inbox.key'
+        if not path.exists():
+            with os.fdopen(os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as out:
+                out.write(secrets.token_urlsafe(15))
+        click.echo('Local presenter key: '+path.read_text().strip())
+
+    @app.cli.command('upgrade-accounts')
+    def upgrade_accounts():
+        """Add passport uniqueness without deleting existing records."""
+        if execute("SHOW INDEX FROM customer WHERE Key_name='uq_passport'"):
+            click.echo('Passport index already installed.')
+            return
+        if execute('SELECT 1 AS duplicate FROM customer GROUP BY passport_country,passport_number HAVING COUNT(*)>1 LIMIT 1'):
+            raise click.ClickException('Duplicate passport pairs exist. Review them before upgrading. No rows were changed.')
+        execute('ALTER TABLE customer ADD UNIQUE KEY uq_passport (passport_country,passport_number)')
+        click.echo('Passport index installed.')
+
     @app.cli.command('init-db')
     def init_db():
         """Create tables in a NEW empty configured database. Never drops tables."""
