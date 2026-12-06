@@ -641,7 +641,7 @@ def test_waitlist_positions_are_private_repeatable_and_released(app, client):
     assert post(client, route, {'action':'leave'}).status_code == 302
     assert b'#1</strong>' in other.get(route).data
     login(client, 'staff', 'staff@ce.example')
-    assert b'1 travelers waiting' in client.get('/staff/flights/103/passengers').data
+    assert b'1 traveler waiting' in client.get('/staff/flights/103/passengers').data
     assert post(client, route).status_code == 403
 
 
@@ -658,7 +658,7 @@ def test_alternatives_filter_route_window_inventory_and_agent(app, client):
     assert page.status_code == 200 and b'Waypoint Air 201' in page.data
     assert b'China Eastern 701' in page.data and b'+5.00' in page.data
     for number in [101,702,703,704]:
-        assert ('China Eastern '+str(number)+'</td>').encode() not in page.data
+        assert ('data-alternative="China Eastern '+str(number)+'"').encode() not in page.data
     login(client, 'agent','agent@example.com')
     body = client.get(path).data
     assert b'Waypoint Air 201' not in body and b'/agent/purchase?' in body
@@ -1101,3 +1101,17 @@ def test_waitlist_back_preserves_filters_and_rejects_external_links(client):
     assert b'Back to overview' in client.get(route,headers={'Referer':'http://localhost/customer/home'}).data
     for target in ('https://example.org/','//example.org/','javascript:alert(1)','/auth/logout'):
         assert b'class="standby-back" href="/"' in client.get(route,query_string=dict(origin=target)).data
+
+
+def test_direct_entry_return_links_and_empty_alternatives(app,client):
+    with app.app_context():
+        execute(Q['status_update'],dict(airline='Waypoint Air',number=203,status='Cancelled'))
+    page=client.get('/alternatives/China%20Eastern/103')
+    assert page.status_code==200 and b'No alternatives available' in page.data
+    assert b'class="return-link" href="/"' in page.data
+    assert b'Original fare' in page.data and b'Search other dates or airports' in page.data
+    login(client,'staff','admin@ce.example')
+    for suffix in ('delay-preview','capacity-preview'):
+        page=client.get('/staff/flights/101/'+suffix)
+        assert b'class="return-link" href="/staff/flights/101/passengers"' in page.data
+    assert b'Back to schedule' in client.get('/staff/flights/101/passengers').data

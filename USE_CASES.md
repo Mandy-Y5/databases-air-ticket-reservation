@@ -787,7 +787,7 @@ SELECT f.airline_name,f.flight_num,f.departure_time,f.status FROM flight_waitlis
 Available same-airport departures within 72 hours of the selected departure.
 
 ```sql
-SELECT f.airline_name,f.flight_num,f.departure_time,f.price, f.price-original.price AS difference,
+SELECT f.airline_name,f.flight_num,f.departure_time,f.arrival_time,f.price, f.price-original.price AS difference,
         a.seats-(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t JOIN purchases p USING(ticket_id)
                  WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS remaining
     FROM flight original JOIN flight f ON f.departure_airport=original.departure_airport

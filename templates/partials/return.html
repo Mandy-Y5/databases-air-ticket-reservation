@@ -1,0 +1,24 @@
+{# Direct links and JS-disabled visits always have a safe GET destination. #}
+{% set ep=request.endpoint or '' %}
+{% set root=home_endpoint() %}
+{% set show=ep not in ('customer.waitlist','auth_routes.goodbye')  %}
+{% if show %}
+  {% set target=url_for(root) %}
+  {% set label='Back to overview' if g.user else 'Back to flights' %}
+  {% if code is defined %}
+    {% set target=url_for(root) %}
+  {% elif ep in ('staff.delay_preview','staff.capacity_preview') and request.view_args %}
+    {% set target=url_for('staff.passengers',number=request.view_args.number) %}
+    {% set label='Back to passengers' %}
+  {% elif ep in ('staff.passengers','staff.create_flight') %}
+    {% set target=url_for('staff.flights',view='all') %}
+    {% set label='Back to schedule' %}
+  {% elif ep in ('customer.purchase','agent.purchase','public.alternatives','public.status','public.weekend') %}
+    {% set target=url_for('public.home') %}
+    {% set label='Back to flights' %}
+  {% elif ep in ('auth_routes.forgot','auth_routes.inbox','auth_routes.reset') %}
+    {% set target=url_for('auth_routes.login') %}
+    {% set label='Back to sign in' %}
+  {% endif %}
+  <nav class="return-nav"{% if ep==root and not request.args %} hidden{% endif %} aria-label="Return navigation"><a class="return-link" href="{{ target }}"><span aria-hidden="true">←</span> <span data-return-label>{{ label }}</span></a></nav>
+{% endif %}

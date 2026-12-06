@@ -57,7 +57,7 @@ def alternatives(airline, number):
     flight = one(Q['flight'], key)
     if not flight:
         abort(404)
-    return render_template('alternatives.html', flight=flight, rows=execute(Q['alternatives'], key))
+    return render_template('alternatives.html', title='Alternative departures', flight=flight, rows=execute(Q['alternatives'], key))
 
 
 @bp.get('/weekend')

@@ -16,7 +16,7 @@ The following checks use the supplied Part 3 specification and the final-class d
 | Live demo | test_final_demo_two_seats_shared_by_customer_and_agent exercises the staff denial, admin setup, both buyer roles and a rejected third purchase. See DECEMBER_DEMO_ZH.md for rehearsal. |
 | Submission (pp. 8–9) | All 62 registered query templates appear in USE_CASES.md. Human submissions and actual contribution claims remain unverified. |
 
-117 tests passed independently on MySQL and MariaDB. Desktop and mobile browser checks covered required fields, reset, historical status and three role workspaces. Older counts and screenshots below describe earlier revisions. These checks cannot predict hidden grading cases.
+118 tests passed independently on MySQL and MariaDB. Desktop and mobile browser checks covered required fields, reset, historical status and three role workspaces. Older counts and screenshots below describe earlier revisions. These checks cannot predict hidden grading cases.
 
 ## Required features
 

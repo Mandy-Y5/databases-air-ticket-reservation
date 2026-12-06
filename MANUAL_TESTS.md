@@ -97,3 +97,9 @@ On a new two-seat flight, book for Alice, retry directly and via agent (both rej
 ## Flight lifecycle
 
 All three roles use the same flight categories. On refresh, the demo advances flights using scheduled UTC times. Cancelled flights stay cancelled. The history distinguishes automatic changes from operator updates. Test the same ticket as its customer, selling agent and airline staff. Check the exact departure and arrival boundaries. Repeated refreshes must not duplicate history. Cancel a separate future flight, check Cancelled and All, then restore its original state. An expired schedule must reject a return to Upcoming.
+
+## Return links and alternative departures
+
+- At desktop and phone widths, open a filtered search, follow Find alternatives and return. Verify the original search filters and scroll position. Check both a route with results and an empty 72-hour window.
+- From Overview open a waitlist, then alternative departures. Return twice. The traveler stays on the list. Selecting Leave waitlist is a separate action.
+- From the staff All tab open a passenger manifest, then a capacity or delay preview. Return to the manifest and then the filtered schedule. Direct visits use a safe parent link when no navigation trail is available.

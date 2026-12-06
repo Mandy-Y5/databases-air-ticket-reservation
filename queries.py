@@ -181,7 +181,7 @@ define('schedule_conflict', 'Find an overlapping active assignment for this airp
     AND flight_num<>%(number)s AND status<>'Cancelled' AND departure_time<%(arrival)s
     AND arrival_time>%(departure)s ORDER BY departure_time LIMIT 1""")
 define('alternatives', 'Available same-airport departures within 72 hours of the selected departure.', """
-    SELECT f.airline_name,f.flight_num,f.departure_time,f.price, f.price-original.price AS difference,
+    SELECT f.airline_name,f.flight_num,f.departure_time,f.arrival_time,f.price, f.price-original.price AS difference,
         a.seats-(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t JOIN purchases p USING(ticket_id)
                  WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS remaining
     FROM flight original JOIN flight f ON f.departure_airport=original.departure_airport

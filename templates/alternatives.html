@@ -1,14 +1,43 @@
 {% extends 'base.html' %}
+{% from 'partials/icons.html' import icon %}
 {% macro comparison() %}
-<section class="panel">
-  <div class="panel-heading"><div><h1>Alternative departures</h1>
-  <p>{{ flight.departure_airport }} → {{ flight.arrival_airport }} · Within 72 hours after {{ flight.airline_name }} {{ flight.flight_num }} departs.</p></div></div>
-  {% if rows %}<div class="table-scroll"><table><thead><tr><th>Flight</th><th>Departure · UTC</th><th>Fare · USD</th><th>Fare difference · USD</th><th>Seats left</th><th></th></tr></thead>
-  <tbody>{% for f in rows %}<tr><td>{{ f.airline_name }} {{ f.flight_num }}</td><td>{{ f.departure_time }}</td><td>{{ f.price|usd }}</td><td>{{ '+' if f.difference > 0 else '' }}{{ f.difference|usd }}</td><td>{{ f.remaining }}</td>
-  <td>{% if g.user and g.user.role in ('customer','agent') %}<a class="button button-small" href="{{ url_for(g.user.role+'.purchase',airline=f.airline_name,number=f.flight_num) }}">Select</a>{% elif not g.user %}<a href="{{ url_for('auth_routes.login') }}">Sign in to book</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
-  {% else %}<p>No available flights match these airports in this window.</p>{% endif %}
-  <a href="{{ url_for('public.home') }}">Search other dates or airports</a>
-</section>
+<div class="standby alternatives">
+  <h1>Alternative departures</h1>
+  <section class="standby-card" aria-label="Original flight">
+    <header><strong>{{ flight.airline_name }} {{ flight.flight_num }}</strong><span>Original flight</span></header>
+    <div class="standby-route">
+      {% for airport,city,time in [(flight.departure_airport,flight.source_city,flight.departure_time),(flight.arrival_airport,flight.destination_city,flight.arrival_time)] %}
+        {% if loop.last %}<div class="standby-line" aria-hidden="true">{{ icon('plane',24) }}</div>{% endif %}
+        <div><b>{{ airport }}</b><div>{{ city }}</div><time datetime="{{ time.isoformat() }}Z">{{ time.strftime('%d %b %Y') }}<br>{{ time.strftime('%H:%M') }} UTC</time></div>
+      {% endfor %}
+    </div>
+    <div class="original-fare">Original fare <strong>USD {{ flight.price|usd }}</strong></div>
+  </section>
+  <section class="comparison-list" aria-label="Available alternatives">
+    {% if rows %}
+    <h2>{{ rows|length }} alternative{{ 's' if rows|length!=1 }} available</h2>
+    <p>Same airports, departing within 72 hours of the original flight. All times are UTC.</p>
+    {% for f in rows %}
+    <article class="standby-card comparison-row" data-alternative="{{ f.airline_name }} {{ f.flight_num }}">
+      <div><h3>{{ f.airline_name }} {{ f.flight_num }}</h3>
+        <p>{{ f.departure_time.strftime('%d %b · %H:%M') }} → {{ f.arrival_time.strftime('%d %b · %H:%M') }}</p>
+        <small>{{ f.remaining }} seat{{ 's' if f.remaining!=1 }} left</small>
+      </div>
+      <div class="compare-fare"><strong>USD {{ f.price|usd }}</strong>
+        <span class="{{ 'saving' if f.difference<0 else '' }}">{{ ('+' if f.difference>0 else '') ~ (f.difference|usd) ~ ' USD' if f.difference else 'Same fare' }}</span>
+      </div>
+      {% if g.user and g.user.role in ('customer','agent') %}<a class="button" href="{{ url_for(g.user.role+'.purchase',airline=f.airline_name,number=f.flight_num) }}">Select {{ icon('arrow',16) }}</a>
+      {% elif not g.user %}<a class="button" href="{{ url_for('auth_routes.login') }}">Sign in to book</a>{% endif %}
+    </article>
+    {% endfor %}
+    {% else %}
+    <div class="comparison-empty"><h2>No alternatives available</h2>
+      <p>We couldn’t find another flight you can book on this route within 72 hours of the original departure. Try another date or a nearby airport.</p>
+    </div>
+    {% endif %}
+    <a class="button button-secondary" href="{{ url_for('public.home') }}">Search other dates or airports {{ icon('arrow',16) }}</a>
+  </section>
+</div>
 {% endmacro %}
 {% block content %}{{ comparison() }}{% endblock %}
 {% block dashboard_content %}{{ comparison() }}{% endblock %}

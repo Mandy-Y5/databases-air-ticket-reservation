@@ -133,3 +133,9 @@ Customer 和 Agent 打开 My flights，Staff 打开 Flight operations。三种�
 按 UTC 计划时间模拟。打开或刷新业务页面时，Upcoming 和 Delayed 在计划起飞时转为 In progress，到达时转为 Arrived。系统没有实时航班数据，延误标签不会自动推迟时间。已取消航班保持取消。历史中的 Automatic (UTC) 表示系统更新，时间是实际写入时间。In progress 为空也可能完全正常。
 
 All three roles use the same flight categories. On refresh, the demo advances flights using scheduled UTC times. Cancelled flights stay cancelled. The history distinguishes automatic changes from operator updates.
+
+## 返回与比价 / Navigation and fare comparison
+
+从搜索结果或候补页进入 Find alternatives。上方显示原航班，下方逐班比较时间、余票和相对原票价的差额。没有可选航班时可更改搜索条件。使用左上角返回不会退出候补。
+
+The return link follows recent pages in the same tab and restores search filters. A directly opened detail page provides a link to a relevant parent page. Returning never submits a purchase or changes a waitlist entry.
