@@ -1,4 +1,6 @@
-2026-12-06 | Current release
+December 6 registration update: 91 passed on MySQL and 91 on MariaDB. Chrome checked all registration roles at 390 and 1440 px. Map failure and consent tests use a controlled substitute. A separate live lookup matched Yangsi Road, Shanghai.
+
+2026-12-06 | Earlier search release
 MySQL 8: 71 passed. MariaDB 10.4.28: 71 passed. Dedicated test databases.
 Chrome at 390 and 1440 px: public search, reset, historical status, three role workspaces and reports. See PROJECT3_CHECKLIST.md for scope.
 

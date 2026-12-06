@@ -26,6 +26,8 @@ This is the separate query-reference document required for CSCI-SHU 213 Part 3. 
 
 ### 3. Register all roles
 
+Before insertion, registration.py checks mixed passwords and customer phone, passport and geographic fields. The optional map check requires explicit selection. Manual confirmation is self-reported. See README for coverage.
+
 - Route: `GET/POST /auth/register`
 - Guard: Public + CSRF
 - Exact query IDs: `airlines, register_customer / register_agent / register_staff`

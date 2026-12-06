@@ -64,7 +64,7 @@ def test_auth_inline_errors_csrf_session_and_logout(client):
 
 
 def customer_fields():
-    return {'role':'customer','email':'fresh@example.com','password':'password123','name':'Fresh Person','building_number':'10','street':'Test Street','city':'Shanghai','state':'Shanghai','phone_number':'13800000000','passport_number':'FAKE123','passport_expiration':'2036-01-01','passport_country':'Demo','date_of_birth':'2000-01-01'}
+    return {'role':'customer','email':'fresh@example.com','password':'password123','name':'Fresh Person','building_number':'10','street':'Yangsi Road','city':'Shanghai','state':'Shanghai','phone_number':'13800000000','passport_number':'FAKE123','passport_expiration':'2036-01-01','passport_country':'China','date_of_birth':'2000-01-01'}
 
 
 def test_customer_registration_and_duplicate_inline(client,app):
@@ -802,3 +802,54 @@ def test_documented_queries_match_implementation():
     catalog=' '.join((Path(__file__).parents[1]/'USE_CASES.md').read_text().split())
     for name,sql in Q.items():
         assert ' '.join(sql.split()) in catalog, name
+
+
+@pytest.mark.parametrize('key,value',[
+    ('password','abcdefgh'),('password','12345678'),('password','abc1234'),('password','a'*128+'1'),
+    ('phone_number','138123'),('phone_number','138123456789'),('phone_number','+1 212 555'),
+    ('passport_number','A12'),('passport_number','A'*16),('passport_number','AB#12345'),
+    ('passport_country','Atlantis'),('city','Imaginaryville'),('state','California'),
+    ('street','Unknown Sample Road'),('street','12345'),('passport_expiration','2000-01-01')
+])
+def test_registration_rejects_invalid_fields(client,app,key,value):
+    data=customer_fields()
+    data[key]=value
+    r=post(client,'/auth/register',data)
+    assert r.status_code==400 and b'field-error' in r.data
+    with app.app_context():
+        assert not one(Q['customer_user'],{'identity':data['email']})
+
+
+def test_registration_expiry_boundaries_and_international_phone(client):
+    data=dict(customer_fields(),passport_expiration=str(today()),phone_number='+1 212 555 0123',
+              city='New York',state='NY',street='Broadway',passport_country='China')
+    assert post(client,'/auth/register',data).status_code==400
+    data['passport_expiration']=str(today()+timedelta(days=1))
+    assert post(client,'/auth/register',data).status_code==302
+
+
+@pytest.mark.parametrize('role',['agent','staff'])
+def test_all_registration_roles_require_mixed_password(client,role):
+    data=dict(role=role,password='onlyletters',username='demo',email='demo@example.com')
+    r=post(client,'/auth/register',data)
+    assert r.status_code==400 and b'at least one letter' in r.data
+
+
+def test_map_requires_consent_and_handles_misses_and_outages(client,monkeypatch):
+    import registration
+    calls=[]
+    def lookup(*args):
+        calls.append(args)
+        if len(calls)==1:return False
+        if len(calls)==2:raise TimeoutError
+        return True
+    monkeypatch.setattr(registration,'street_match',lookup)
+    data=dict(customer_fields(),street='Another Road')
+    assert post(client,'/auth/register',data).status_code==400 and not calls
+    data['street_check']='online'
+    assert b'No matching street' in post(client,'/auth/register',data).data
+    assert b'lookup unavailable' in post(client,'/auth/register',data).data
+    assert post(client,'/auth/register',data).status_code==302
+    assert calls[0]==('Another Road','Shanghai','Shanghai',{'cn'})
+    data.update(email='manual@example.com',street_check='manual')
+    assert post(client,'/auth/register',data).status_code==302 and len(calls)==3

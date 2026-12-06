@@ -4,6 +4,9 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 
 | File | Purpose |
 |---|---|
+| `registration.py` | Registration rules, offline address matching and opt-in road lookup. |
+| `data/places.json.gz` | Adapted GeoNames country, region and city directory. Attribution in README. |
+| `data/streets.json` | Small classroom road list. |
 | `.env.example` | Non-secret environment variable examples; not automatically loaded. |
 | `.gitignore` | Keeps runtime databases/state, virtual environments, secrets, logs and caches out of Git. |
 | `FILES.md` | This file-by-file submission inventory. |

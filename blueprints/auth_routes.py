@@ -1,4 +1,6 @@
-import hmac
+from datetime import timedelta
+from services import today
+from registration import check_password,check_customer,directory,PASSWORD_HINT,PASSPORT_HINT,PHONE_HINT
 import pymysql
 from flask import Blueprint,g,flash,render_template,request,redirect,session,url_for,abort
 from auth import hash_password,verify_password,ROLE_QUERY,csrf_token,home_endpoint,end_session
@@ -39,11 +41,12 @@ def register():
     if request.method=='POST':
         try:
             data={'username':field('username',maxlen=50)} if role=='staff' else {'email':email()};password=request.form.get('password','')
-            if not 8<=len(password)<=128:raise InputError('password','Use a password of 8 to 128 characters.')
+            check_password(password)
             data['password']=hash_password(password)
             if role=='customer':
                 for key,size in [('name',50),('building_number',30),('street',30),('city',30),('state',30),('phone_number',30),('passport_number',30),('passport_country',50)]:data[key]=field(key,maxlen=size)
                 data['date_of_birth']=date_value('date_of_birth');data['passport_expiration']=date_value('passport_expiration',future=True)
+                check_customer(data)
             elif role=='agent':data['booking_agent_id']=integer('booking_agent_id')
             else:
                 data.update(first_name=field('first_name',maxlen=50),last_name=field('last_name',maxlen=50),date_of_birth=date_value('date_of_birth'),airline=field('airline'))
@@ -53,7 +56,9 @@ def register():
             return redirect(url_for('auth_routes.login',role=role))
         except InputError as e:g.errors[e.field]=str(e)
         except pymysql.err.IntegrityError:g.errors['username' if role=='staff' else 'email']='That username or email is already registered. Use a different one or sign in.'
-    return render_template('register.html',mode='register',role=role,airlines=airlines),400 if g.errors else 200
+    return render_template('register.html',mode='register',role=role,airlines=airlines,
+        countries=directory()[0] if role=='customer' else [], tomorrow=(today()+timedelta(days=1)).isoformat(),
+        password_hint=PASSWORD_HINT,passport_hint=PASSPORT_HINT,phone_hint=PHONE_HINT),400 if g.errors else 200
 
 
 @bp.post('/logout')

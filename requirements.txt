@@ -3,3 +3,4 @@ PyMySQL[rsa]>=1.1,<2
 python-dateutil>=2.9,<3
 gunicorn>=23,<24; platform_system != 'Windows'
 pytest>=8,<10
+phonenumberslite>=9,<10

@@ -94,3 +94,10 @@ button:hover,.button:hover,.search-tabs a:hover{filter:brightness(.96)}
 .button.button-secondary:hover{background-color:#deebf5;color:#12355b}
 .button.button-outline-light:hover{background-color:#ffffff36;color:white}
 .dashboard-banner a{display:inline-flex;align-items:center}
+.street-options{grid-column:1/-1;min-width:0;margin:0;padding:14px 18px;border:1px solid #b7cadb;border-radius:16px;background:#eef5fb;font-size:13px;line-height:1.5}
+.street-options legend{font-weight:700}
+.street-options label{display:flex;align-items:flex-start;gap:10px;margin:12px 0;cursor:pointer}
+.street-options input[type=radio]{width:18px;height:18px;min-height:0;margin:1px 0;flex:none;accent-color:#16456a}
+.street-options a{text-decoration:underline}
+.register-form .field{min-width:0}
+.register-form select{max-width:100%}

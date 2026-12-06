@@ -55,3 +55,9 @@
 | Aircraft capacity preview | 管理员在同页点 Compare aircraft capacity，把当前的 98 号飞机换成 99 号试算。 | 1 名候补可以容纳，剩余 0。返回名单，原分配、售票和候补人数没有变化。 |
 
 建议现场选一次完整搜索和一次延误预览。时间紧时把换机试算保留给老师追问。
+
+### 注册检查演示（约 45 秒）
+
+使用虚构资料和未注册邮箱。密码先填 abcdefgh，再改成 Demo2026。护照号先试 A1，再填 DEMO123456。到期日选昨天应被拒绝，改为 2030-12-31。签发地选 China。电话先试 123，再填 13812345678。地址填 567 / Yangsi Road / Shanghai / Shanghai，选择默认离线检查。把省州改成 California 可演示不匹配。后端退回表单后重新输入密码。每次只演示一项错误，最后再成功提交。
+
+英文讲解：We validate new registrations on the server. We check phone numbering rules, passport format and expiry, and city–region pairs. Street lookup is optional and requires consent. Manual confirmation does not prove the address exists.

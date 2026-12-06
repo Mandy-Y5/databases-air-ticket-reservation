@@ -125,3 +125,11 @@ Tests DROP/recreate only the deliberately guarded test database. Do not use a da
 - docs/TEST_RESULTS.txt: executed verification evidence.
 
 GitHub repository: https://github.com/Mandy-Y5/databases-air-ticket-reservation . It stays private; classmates need collaborator access and their own local database. Current team participation/invitation state is on GitHub. Update the actual two-person plan and evaluation before submission; do not invent teammate or AI-free authorship claims.
+
+### Registration checks (December 6)
+
+Install the updated requirements, including phonenumberslite. Existing accounts can still sign in. New passwords need 8–128 characters with an ASCII letter and digit. The classroom passport format allows 5–15 ASCII letters/digits and expiry strictly after today in UTC. Neither rule authenticates a document. Phone numbering plans default to mainland China. Use +country code elsewhere. No SMS is sent.
+
+The offline country/territory selector and city–region pairs use [GeoNames](https://download.geonames.org/export/dump/) countryInfo, cities500 and admin1CodesASCII (December 2026 download), adapted with selected aliases, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Coverage and spellings are incomplete. Passport country is independent of residence.
+
+The default street check uses a small teaching list. Manual confirmation accepts a self-reported address. Explicit online selection sends only public street, locality and region information to [OpenStreetMap Nominatim](https://operations.osmfoundation.org/policies/nominatim/). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. A miss or outage produces an error. No building number, account or passport fields are sent. Keep personal information out of map fields. This is a registration check, not a persistent verified-address flag. For classroom use run a single process to share the rate limiter and cache. Set WAYPOINT_GEOCODER to a compatible private search endpoint for larger deployments, or an empty string to disable online checks.
