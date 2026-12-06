@@ -1,6 +1,6 @@
 from datetime import timedelta
 from dateutil.relativedelta import relativedelta
-from flask import Blueprint,render_template
+from flask import Blueprint,g,render_template
 from auth import login_required
 from services import dashboard_data,ticket_list,purchase_page,today,date_range,sales,total,report_params,normalize
 from db import execute
@@ -9,7 +9,11 @@ from queries import Q
 bp=Blueprint('agent',__name__,url_prefix='/agent')
 @bp.get('/home')
 @login_required('agent')
-def home():return render_template('home.html',title='Great journeys, expertly arranged.',subtitle='Your bookings, customers and earnings in one place.',**dashboard_data())
+def home():
+    airlines=execute(Q['authorized_airlines'],dict(identity=g.user['identity']))
+    return render_template('home.html',title='Great journeys, expertly arranged.',
+        subtitle='Your bookings, customers and earnings in one place.',
+        authorized_airlines=airlines,**dashboard_data())
 @bp.get('/flights')
 @login_required('agent')
 def flights():return ticket_list()

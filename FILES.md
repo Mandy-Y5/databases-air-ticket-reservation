@@ -77,6 +77,7 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `static/css/app.css` | Single hand-written responsive design system with requested CSS variables, fonts, colors and layouts. |
 | `static/js/app.js` | Menu and page scroll restoration, mobile drawer, feedback and back navigation. |
 | `docs/FEATURE_GUIDE_ZH_EN.md` | Chinese-English feature inventory and reproducible live demonstrations for seven additions. |
+| `docs/DEMO_QUICK_REFERENCE.html` | Printable December rehearsal card with local links on port 5005. |
 | `docs/DECEMBER_DEMO_ZH.md` | December live review accounts, timed walkthrough, code review and submission instructions. |
 | `static/vendor/chartjs/chart.umd.js` | Bundled Chart.js 4.4.8 for offline report rendering. |
 | `static/vendor/chartjs/LICENSE.md` | Chart.js vendor license. |

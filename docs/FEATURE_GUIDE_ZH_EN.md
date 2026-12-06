@@ -117,3 +117,9 @@ Alice 买 901。趁还有一席，再买同一班，应提示 already has a tick
 We block duplicate tickets for the same passenger across both booking channels. A different flight with overlapping times triggers a warning. We check availability again before issuing the ticket.
 
 已取消航班不参与时间比较。首尾相接不提醒，不检查最短转机时间。代理只看获授权航司的冲突详情。
+
+## 代理授权列表 / Authorized Airlines
+
+以 agent@example.com（ID 1001）登录，打开 Overview。统计卡片下方的 Authorized Airlines 在初始演示库中只列出 China Eastern。管理员新增授权后刷新此页即可看到变化。未授权的代理会看到申请授权的提示。
+
+The dashboard lists the airlines that have authorized this agent. We load the list from booking_agent_work_for and check authorization again at checkout.

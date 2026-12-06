@@ -1008,3 +1008,26 @@ def test_agent_visible_overlap_and_last_seat_recheck(app,client):
     assert post(client,'/agent/purchase',dict(data,customer='bob@example.com')).status_code==302
     denied=post(client,'/agent/purchase',dict(data,ack=token))
     assert denied.status_code==400 and b'sold out' in denied.data
+
+
+def test_agent_dashboard_assignments_refresh_and_isolation(app,client):
+    def panel():
+        response=client.get('/agent/home?identity=global@example.com')
+        assert response.status_code==200
+        return response.data.split(b'Authorized Airlines</h2>')[1].split(b'</section>')[0]
+
+    login(client,'agent','newagent@example.com')
+    assert b'No airlines have authorized you yet' in panel()
+    admin=app.test_client()
+    login(admin,'staff','admin@ce.example')
+    assert b'Authorized Airlines' not in admin.get('/staff/home').data
+    assert post(admin,'/staff/agent-access',{'email':'newagent@example.com'}).status_code==302
+    assert b'China Eastern' in panel() and b'Waypoint Air' not in panel()
+    with app.app_context():
+        execute(Q['assign_agent'],dict(email='newagent@example.com',airline='Waypoint Air'))
+    both=panel()
+    assert both.index(b'China Eastern') < both.index(b'Waypoint Air')
+    login(client,'agent','agent@example.com')
+    assert b'China Eastern' in panel() and b'Waypoint Air' not in panel()
+    login(client)
+    assert b'Authorized Airlines' not in client.get('/customer/home').data

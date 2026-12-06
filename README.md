@@ -149,3 +149,7 @@ The application still uses MySQL for reservation and account data. A private per
 We block duplicate tickets for the same passenger across both booking channels. A different flight with overlapping times triggers a warning. We check availability again before issuing the ticket. The application locks the flight and customer before checking existing purchases. Imported or earlier orders remain unchanged. Cancelled flights and touching intervals do not trigger warnings. No transfer buffer is assumed. Agents see details only for assigned airlines. Confirmation expires after ten minutes or a changed conflict list.
 
 On a new two-seat flight, book for Alice, retry directly and via agent (both rejected). Open checkout as Clara before an agent buys the last seat for Bob. Submit as Clara and verify sold out and exactly two passengers. On a separate overlapping flight verify Go back leaves inventory unchanged and Book anyway issues one ticket.
+
+## Agent Overview
+
+The dashboard lists the airlines that have authorized this agent. We load the list from booking_agent_work_for and check authorization again at checkout. Refresh Overview after an administrator grants access. See the [December rehearsal card](docs/DEMO_QUICK_REFERENCE.html) for the demo sequence.

@@ -258,3 +258,6 @@ WHERE p.customer_email=%(customer)s AND f.status <> 'Cancelled'
 AND ((f.airline_name=%(airline)s AND f.flight_num=%(number)s)
  OR (f.departure_time < %(arrival)s AND f.arrival_time > %(departure)s))
 ORDER BY same_flight DESC,f.departure_time,f.airline_name,f.flight_num""")
+
+define('authorized_airlines','Current agent dashboard, including assignments without prior sales.',
+       'SELECT airline_name FROM booking_agent_work_for WHERE email=%(identity)s ORDER BY airline_name')

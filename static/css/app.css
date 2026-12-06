@@ -138,3 +138,15 @@ button:hover,.button:hover,.search-tabs a:hover{filter:brightness(.96)}
 #schedule-warning :is(p,li,form) {margin-top:1rem;line-height:1.55}
 #schedule-warning form {display:flex;flex-wrap:wrap;gap:.7rem}
 #dismiss-overlap {background:#e4edf5;color:#16374d}
+
+.agent-airlines {padding:clamp(18px,3vw,28px);margin-bottom:22px}
+.agent-airlines p {margin:.4rem 0 0;line-height:1.55;color:#475d70}
+.agent-airlines ul {display:flex;flex-wrap:wrap;gap:.65rem;list-style:none;padding:0;margin:1rem 0 0}
+.agent-airlines li {
+  display:flex;align-items:center;gap:.55rem;max-width:100%;padding:.6rem 1rem;
+  border-radius:1.4rem;border:1px solid #bad4df;color:#123e52;font-weight:650;
+  background:linear-gradient(155deg,#ffffffeb,#dceef6cc);
+  box-shadow:inset 0 1px white,0 3px 9px #1439510d;
+}
+.agent-airlines li span {overflow-wrap:anywhere;min-width:0}
+.agent-airlines li svg {flex:none}
