@@ -108,7 +108,7 @@ CSCI-SHU 213 · Databases Project 3
 
 ## 购票边界 / Booking checks
 
-Alice 买 901。趁还有一席，再买同一班，应提示 already has a ticket。用独立隐私窗口登录代理 agent@example.com（ID 1001），替 Alice 重试，也应被拒绝。
+Alice 买 901。趁还有一席，再买同一班，应提示 “You already have a ticket for this flight.” 用独立隐私窗口登录代理 agent@example.com（ID 1001），替 Alice 重试，应提示 “Your customer already has a ticket for this flight.”
 
 普通窗口退出 Alice，登录 clara@example.com（password123），打开 901 确认页，先不提交。隐私窗口代理替 bob@example.com 买最后一席，佣金增加 60 美元。回到 Clara 的旧页提交，应显示 sold out。名单只有 Alice 和 Bob。
 

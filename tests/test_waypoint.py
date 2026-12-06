@@ -348,7 +348,7 @@ def test_supplied_project2_import_accounts_results_and_unknown_dates(client,app)
         assert execute(Q['sales'],{'role':'customer','identity':'alice.chen@example.com','airline':'','start':'2000-01-01','end':'2099-01-01'})==[]
         assert len(execute(Q['customer_history'],{'airline':'China Eastern','customer':'alice.chen@example.com','now':now()}))==1
     assert b'>587<' in client.get('/').data
-    assert b'already has a ticket' in post(client,'/customer/purchase',{'airline':'China Eastern','number':'587'}).data
+    assert b'You already have a ticket for this flight.' in post(client,'/customer/purchase',{'airline':'China Eastern','number':'587'}).data
     post(client,'/auth/logout')
     assert post(client,'/auth/register',customer_fields()).status_code==302
     assert login(client,identity='fresh@example.com').status_code==302
@@ -598,8 +598,8 @@ def test_final_demo_two_seats_shared_by_customer_and_agent(app, client):
     assert login(agent, 'agent', 'agent@example.com').status_code == 302
     assert login(client, identity='alice@example.com').status_code == 302
     assert post(client, '/customer/purchase', flight).status_code == 302
-    assert b'already has a ticket' in post(client,'/customer/purchase',flight).data
-    assert b'already has a ticket' in post(agent,'/agent/purchase',dict(flight,customer='alice@example.com')).data
+    assert b'You already have a ticket for this flight.' in post(client,'/customer/purchase',flight).data
+    assert b'Your customer already has a ticket for this flight.' in post(agent,'/agent/purchase',dict(flight,customer='alice@example.com')).data
     clara=app.test_client()
     assert login(clara,identity='clara@example.com').status_code==302
     assert clara.get('/customer/purchase',query_string=flight).status_code==200
@@ -965,7 +965,8 @@ def test_overlap_requires_current_consent(app,client,via_agent):
     with app.app_context():
         assert one('SELECT COUNT(*) n FROM purchases')['n']==61
     assert post(client,path,dict(data,ack=token)).status_code==302
-    assert b'already has a ticket' in post(client,path,dict(data,ack=token)).data
+    message=b'Your customer already has a ticket for this flight.' if via_agent else b'You already have a ticket for this flight.'
+    assert message in post(client,path,dict(data,ack=token)).data
 
 
 def test_duplicate_race_across_channels(app,client):
@@ -1087,3 +1088,16 @@ def test_stale_clock_update_cannot_reverse_operator_cancellation(app):
         execute(Q['status_update'],dict(key,status='Cancelled'))
         assert execute(Q['advance_flight'],dict(candidate,at=at))['rows']==0
         assert one(Q['own_flight'],key)['status']=='Cancelled'
+
+
+def test_waitlist_back_preserves_filters_and_rejects_external_links(client):
+    login(client)
+    route='/customer/waitlist/China%20Eastern/103'
+    origin='/?source=PVG&destination=JFK'
+    page=client.get(route,headers={'Referer':'http://localhost'+origin})
+    assert b'href="/?source=PVG&amp;destination=JFK"' in page.data
+    result=post(client,route,dict(action='leave',origin=origin))
+    assert b'href="/?source=PVG&amp;destination=JFK"' in client.get(result.location).data
+    assert b'Back to overview' in client.get(route,headers={'Referer':'http://localhost/customer/home'}).data
+    for target in ('https://example.org/','//example.org/','javascript:alert(1)','/auth/logout'):
+        assert b'class="standby-back" href="/"' in client.get(route,query_string=dict(origin=target)).data

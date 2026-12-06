@@ -25,7 +25,7 @@
 | 2–3 分钟 | 以普通 Staff 登录，直接访问 /staff/airports。退出后改用 Admin 登录，打开 Airports，添加 DME / Moscow。 | 普通员工看到 403，管理员能在机场目录中看到新记录。 |
 | 3–5 分钟 | 在 Airplanes 新建编号 88、座位数 2 的飞机。用它创建 China Eastern 航班 901，PVG → DME，票价 600、状态 Upcoming。选演示日后两天的 09:00 UTC 起飞，当天 17:00 UTC 抵达。 | 新机场和飞机都能被选中，新航班出现在未来 30 天列表。 |
 | 代理登录 | 以 agent@example.com（ID 1001）登录，打开 Overview。统计卡片下方的 Authorized Airlines 在初始演示库中只列出 China Eastern。管理员新增授权后刷新此页即可看到变化。未授权的代理会看到申请授权的提示。 | The dashboard lists the airlines that have authorized this agent. We load the list from booking_agent_work_for and check authorization again at checkout. |
-| 5–8 分钟 | Alice 买 901。趁还有一席，再买同一班，应提示 already has a ticket。用独立隐私窗口登录代理 agent@example.com（ID 1001），替 Alice 重试，也应被拒绝。 | 仍剩一席。 |
+| 5–8 分钟 | Alice 买 901。趁还有一席，再买同一班，应提示 “You already have a ticket for this flight.” 用独立隐私窗口登录代理 agent@example.com（ID 1001），替 Alice 重试，应提示 “Your customer already has a ticket for this flight.” | 仍剩一席。 |
 | 8–10 分钟 | 普通窗口退出 Alice，登录 clara@example.com（password123），打开 901 确认页，先不提交。隐私窗口代理替 bob@example.com 买最后一席，佣金增加 60 美元。回到 Clara 的旧页提交，应显示 sold out。名单只有 Alice 和 Bob。 | 第三位乘客无法超售。 |
 | 10–12 分钟 | 管理员查看 901 的乘客名单，打开 Revenue comparison。记录 Alice 的直购和 Bob 的代理购票两条路径。 | 名单恰好两人。报表的直购和代理收入各增加 600 美元，代理本单佣金为 60 美元。可在购票前记录基准金额以便比较。 |
 
@@ -78,7 +78,7 @@
 
 ## 购票边界 / Booking checks
 
-Alice 买 901。趁还有一席，再买同一班，应提示 already has a ticket。用独立隐私窗口登录代理 agent@example.com（ID 1001），替 Alice 重试，也应被拒绝。
+Alice 买 901。趁还有一席，再买同一班，应提示 “You already have a ticket for this flight.” 用独立隐私窗口登录代理 agent@example.com（ID 1001），替 Alice 重试，应提示 “Your customer already has a ticket for this flight.”
 
 普通窗口退出 Alice，登录 clara@example.com（password123），打开 901 确认页，先不提交。隐私窗口代理替 bob@example.com 买最后一席，佣金增加 60 美元。回到 Clara 的旧页提交，应显示 sold out。名单只有 Alice 和 Bob。
 

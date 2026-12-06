@@ -148,7 +148,9 @@ def purchase_page():
                 conflicts=execute(Q['booking_conflicts'],dict(p,customer=customer,
                     departure=locked['departure_time'],arrival=locked['arrival_time']))
                 if conflicts and conflicts[0]['same_flight']:
-                    raise InputError('purchase','This passenger already has a ticket for this flight.')
+                    message=('You already have a ticket for this flight.' if g.user['role']=='customer'
+                             else 'Your customer already has a ticket for this flight.')
+                    raise InputError('purchase',message)
                 if one(Q['count_sold'],p)['sold']>=locked['seats']:raise InputError('purchase','This flight is sold out. Please choose another departure.')
                 if conflicts:
                     # Bind consent to the exact itinerary. Never hold locks while the user decides.

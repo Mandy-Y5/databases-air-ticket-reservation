@@ -1,10 +1,37 @@
 {% extends 'layout_dashboard.html' %}
 {% from 'partials/forms.html' import csrf with context %}
+{% from 'partials/icons.html' import icon %}
+{% block workspace_heading %}{% endblock %}
 {% block page %}
-<section class="panel"><div class="panel-heading"><div><h2>{{ flight.airline_name }} {{ flight.flight_num }}</h2>
-<p>{{ flight.departure_airport }} → {{ flight.arrival_airport }} · {{ flight.departure_time }} UTC</p></div></div>
-{% if place %}<p>Your position: <strong>#{{ place.position }}</strong></p>{% endif %}
-<p>Joining records your interest. A ticket requires a confirmed purchase.</p>
-<form method="post">{{ csrf() }}<button class="button" name="action" value="{{ 'leave' if place else 'join' }}">{{ 'Leave waitlist' if place else 'Join waitlist' }}</button></form>
-<p><a href="{{ url_for('public.alternatives',airline=flight.airline_name,number=flight.flight_num) }}">Find alternative departures</a></p></section>
+{% set available = open_flight and flight.remaining > 0 %}
+{% set alternatives = url_for('public.alternatives',airline=flight.airline_name,number=flight.flight_num) %}
+<div class="standby">
+  <a class="standby-back" href="{{ origin }}"><span aria-hidden="true">←</span> {{ back_label }}</a>
+  <h1>Flight waitlist</h1>
+  <section class="standby-card" aria-label="Flight and waitlist details">
+    <header><strong>{{ flight.airline_name }} {{ flight.flight_num }}</strong>
+      <span>{{ 'Seats available' if available else 'Sold out' if open_flight else 'Waitlist closed' }}</span>
+    </header>
+    <div class="standby-route">
+      {% for airport,city,time in [(flight.departure_airport,flight.source_city,flight.departure_time),(flight.arrival_airport,flight.destination_city,flight.arrival_time)] %}
+        {% if loop.last %}<div class="standby-line" aria-hidden="true">{{ icon('plane',24) }}</div>{% endif %}
+        <div><b>{{ airport }}</b><div>{{ city }}</div><time datetime="{{ time.isoformat() }}Z">{{ time.strftime('%d %b %Y') }}<br>{{ time.strftime('%H:%M') }} UTC</time></div>
+      {% endfor %}
+    </div>
+    <div class="standby-info">
+      {% if place %}<div class="standby-rank"><span>Your position</span><strong>#{{ place.position }}</strong></div>{% endif %}
+      <h2>{{ 'Seats are available' if available else 'This waitlist is closed' if not open_flight else 'You’re on the waitlist' if place else 'Join the waitlist' }}</h2>
+      <p>{% if available %}You can book a ticket now while seats remain.{% elif not open_flight %}This flight is no longer accepting new waitlist entries.{% elif place %}Your place is saved. If a seat opens, you’ll still need to book your ticket.{% else %}Save your place in line. Joining is free and does not reserve a seat.{% endif %}</p>
+      <div class="standby-actions">
+        {% if available %}<a class="button button-amber" href="{{ url_for('customer.purchase',airline=flight.airline_name,number=flight.flight_num) }}">Book this flight</a>{% endif %}
+        {% if place or (open_flight and not available) %}
+        <form method="post">{{ csrf() }}<input type="hidden" name="origin" value="{{ origin }}">
+          <button class="button {{ 'standby-secondary' if place else 'button-amber' }}" name="action" value="{{ 'leave' if place else 'join' }}">{{ 'Leave waitlist' if place else 'Join waitlist' }}</button>
+        </form>
+        {% endif %}
+        <a class="button {{ 'standby-secondary' if available or (not place and open_flight) }}" href="{{ alternatives }}">Find alternative departures {{ icon('arrow',16) }}</a>
+      </div>
+    </div>
+  </section>
+</div>
 {% endblock %}

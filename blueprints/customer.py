@@ -1,3 +1,4 @@
+from urllib.parse import urlsplit
 from datetime import timedelta
 from dateutil.relativedelta import relativedelta
 from flask import Blueprint,abort,g,redirect,render_template,request,url_for
@@ -27,9 +28,35 @@ def spending():
         filters=True,start=start,end=end)
 
 
+def waitlist_origin(airline, number):
+    # Keep a safe GET destination across join/leave redirects, including search filters.
+    fallback=(url_for('public.home'), 'Back to flights')
+    raw=request.values.get('origin') or request.referrer or ''
+    try:
+        target=urlsplit(raw)
+    except ValueError:
+        return fallback
+    if target.netloc and (target.scheme,target.netloc)!=(request.scheme,request.host):
+        return fallback
+    if target.scheme and not target.netloc:
+        return fallback
+    labels={url_for('public.home'):'Back to flights',
+            url_for('public.status'):'Back to flight status',
+            url_for('public.weekend'):'Back to weekend roulette',
+            url_for('customer.home'):'Back to overview',
+            url_for('customer.flights'):'Back to my flights',
+            url_for('public.alternatives',airline=airline,number=number):'Back to alternatives'}
+    if target.path==url_for('customer.purchase'):
+        return url_for('customer.purchase',airline=airline,number=number),'Back to reservation'
+    if target.path not in labels:
+        return fallback
+    return target.path+('?' + target.query if target.query else ''),labels[target.path]
+
+
 @bp.route('/waitlist/<airline>/<int:number>', methods=['GET', 'POST'])
 @login_required('customer')
 def waitlist(airline, number):
+    origin,back_label=waitlist_origin(airline,number)
     key = dict(airline=airline, number=number, identity=g.user['identity'])
     if request.method == 'POST':
         with transaction():
@@ -46,9 +73,10 @@ def waitlist(airline, number):
                 if one(Q['already_booked'], key):
                     abort(400, 'You already have a ticket for this flight.')
                 execute(Q['waitlist_join'], key)
-        return redirect(url_for('.waitlist', airline=airline, number=number))
+        return redirect(url_for('.waitlist', airline=airline, number=number, origin=origin))
     flight = one(Q['flight'], key)
     if not flight:
         abort(404)
-    return render_template('waitlist.html', title='Flight waitlist', flight=flight,
+    return render_template('waitlist.html', title='Flight waitlist', flight=flight, origin=origin, back_label=back_label,
+                           open_flight=flight['departure_time']>now() and flight['status'].lower() in ('upcoming','delayed'),
                            place=one(Q['waitlist_position'], key))
