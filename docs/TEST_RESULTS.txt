@@ -1,3 +1,5 @@
+Flight categories release. MySQL and MariaDB each passed 116 automated tests. Coverage includes all three roles, exact UTC boundaries, overdue flights, cancellation during refresh, history attribution and repeated refreshes. Earlier results follow.
+
 Agent dashboard release. MySQL and MariaDB each passed 111 tests. Coverage includes empty, single and multiple assignments, refresh after an admin grant, agent isolation and role visibility.
 
 2026-12-06 booking review. MySQL and MariaDB each passed 110 tests. Coverage includes concurrent duplicate purchases, Clara at capacity, signed overlap confirmation, agent visibility, touching intervals, cancellation and a seat sold during confirmation. These are automated server tests. Earlier results follow.

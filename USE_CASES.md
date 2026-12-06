@@ -45,7 +45,7 @@ Before insertion, registration.py checks mixed passwords and customer phone, pas
 - Route: `GET /customer/flights`
 - Guard: Customer
 - Exact query IDs: `tickets`
-- Behavior: Authenticated customer identity forced in query; upcoming default, past/all and route/date filters.
+- Behavior: Authenticated customer identity forced in query; upcoming default, current/past/cancelled/all and route/date filters.
 
 ### 6. Customer purchase
 
@@ -115,7 +115,7 @@ Before insertion, registration.py checks mixed passwords and customer phone, pas
 - Route: `GET /staff/flights; GET /staff/flights/<number>/passengers`
 - Guard: Staff
 - Exact query IDs: `staff_flights; own_flight; passengers`
-- Behavior: Own airline from database. Upcoming departures in the next 30 days by default; past/current/upcoming/date/route filters. Foreign-airline manifests denied.
+- Behavior: Own airline from database. Upcoming departures in the next 30 days by default; past/current/upcoming/cancelled/all/date/route filters. Foreign-airline manifests denied.
 
 ### 16. Create flight
 
@@ -333,7 +333,11 @@ FROM ticket t JOIN purchase_details p ON p.ticket_id=t.ticket_id
 JOIN flight f ON f.airline_name=t.airline_name AND f.flight_num=t.flight_num
 JOIN customer c ON c.email=p.customer_email
 WHERE ((%(role)s='customer' AND p.customer_email=%(identity)s) OR (%(role)s='agent' AND p.booking_agent_email=%(identity)s))
-AND (%(view)s='all' OR (%(view)s='upcoming' AND f.departure_time>%(now)s) OR (%(view)s='past' AND f.departure_time<=%(now)s))
+AND (%(view)s='all'
+ OR (%(view)s='upcoming' AND LOWER(f.status) IN ('upcoming','delayed'))
+ OR (%(view)s='current' AND LOWER(f.status)='in progress')
+ OR (%(view)s='past' AND LOWER(f.status) IN ('arrived','completed'))
+ OR (%(view)s='cancelled' AND LOWER(f.status)='cancelled'))
 AND (%(start)s IS NULL OR (f.departure_time>=%(start)s AND f.departure_time<%(end)s))
 AND (%(source)s='' OR f.departure_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(source)s) OR LOWER(airport_city)=LOWER(%(source)s)))
 AND (%(destination)s='' OR f.arrival_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(destination)s) OR LOWER(airport_city)=LOWER(%(destination)s)))
@@ -440,7 +444,11 @@ Staff own-airline schedule with date/route and past/current/future filters.
 SELECT f.*,ap.seats,(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t JOIN purchases sold ON sold.ticket_id=t.ticket_id WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS sold
 FROM flight f JOIN airplane ap ON ap.airline_name=f.airline_name AND ap.airplane_id=f.airplane_id
 WHERE f.airline_name=%(airline)s AND (%(start)s IS NULL OR f.departure_time>=%(start)s) AND (%(end)s IS NULL OR f.departure_time<%(end)s)
-AND (%(view)s='all' OR (%(view)s='upcoming' AND f.departure_time>%(now)s AND LOWER(f.status) IN ('upcoming','delayed')) OR (%(view)s='past' AND f.arrival_time<%(now)s) OR (%(view)s='current' AND f.departure_time<=%(now)s AND f.arrival_time>=%(now)s AND LOWER(f.status) NOT IN ('cancelled','arrived','completed')))
+AND (%(view)s='all'
+ OR (%(view)s='upcoming' AND LOWER(f.status) IN ('upcoming','delayed'))
+ OR (%(view)s='current' AND LOWER(f.status)='in progress')
+ OR (%(view)s='past' AND LOWER(f.status) IN ('arrived','completed'))
+ OR (%(view)s='cancelled' AND LOWER(f.status)='cancelled'))
 AND (%(source)s='' OR f.departure_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(source)s) OR LOWER(airport_city)=LOWER(%(source)s)))
 AND (%(destination)s='' OR f.arrival_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(destination)s) OR LOWER(airport_city)=LOWER(%(destination)s)))
 ORDER BY f.departure_time,f.flight_num;
@@ -919,4 +927,19 @@ Agent Overview reads the signed-in email on every visit. Checkout independently 
 
 ```sql
 SELECT airline_name FROM booking_agent_work_for WHERE email=%(identity)s ORDER BY airline_name
+```
+
+### due_flights
+
+```sql
+SELECT airline_name,flight_num FROM flight WHERE ((arrival_time<=%(at)s AND LOWER(status) IN ('upcoming','delayed','in progress'))
+ OR (departure_time<=%(at)s AND LOWER(status) IN ('upcoming','delayed')))
+```
+
+### advance_flight
+
+```sql
+UPDATE flight SET status=CASE WHEN arrival_time<=%(at)s THEN 'Arrived' ELSE 'In progress' END
+WHERE airline_name=%(airline_name)s AND flight_num=%(flight_num)s AND ((arrival_time<=%(at)s AND LOWER(status) IN ('upcoming','delayed','in progress'))
+ OR (departure_time<=%(at)s AND LOWER(status) IN ('upcoming','delayed')))
 ```

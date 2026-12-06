@@ -1,4 +1,10 @@
 """Static parameterized SQL for the professor official Part 2 schema."""
+# Both reservations and staff schedules use the same persisted lifecycle state.
+FLIGHT_VIEW="""(%(view)s='all'
+ OR (%(view)s='upcoming' AND LOWER(f.status) IN ('upcoming','delayed'))
+ OR (%(view)s='current' AND LOWER(f.status)='in progress')
+ OR (%(view)s='past' AND LOWER(f.status) IN ('arrived','completed'))
+ OR (%(view)s='cancelled' AND LOWER(f.status)='cancelled'))"""
 Q={}
 NOTES={}
 def define(name,note,sql):Q[name]=sql.strip();NOTES[name]=note
@@ -37,7 +43,7 @@ define('status','Flight number and UTC arrival or departure date are required. A
     "SELECT f.*,d.airport_city AS source_city,a.airport_city AS destination_city,\nTIMESTAMPDIFF(MINUTE,f.departure_time,f.arrival_time) AS duration_minutes\nFROM flight f JOIN airport d ON d.airport_name=f.departure_airport JOIN airport a ON a.airport_name=f.arrival_airport\nWHERE f.flight_num=%(number)s AND (%(airline)s='' OR f.airline_name=%(airline)s)\nAND (%(start)s IS NULL OR (f.departure_time>=%(start)s AND f.departure_time<%(end)s) OR (f.arrival_time>=%(start)s AND f.arrival_time<%(end)s))\nORDER BY f.departure_time")
 
 define('tickets','Owned customer tickets or tickets purchased by the authenticated agent, with filters.',
-    "SELECT t.ticket_id,t.airline_name,t.flight_num,p.customer_email,c.name AS customer_name,p.purchase_date,\nf.departure_airport,f.arrival_airport,f.departure_time,f.arrival_time,f.status,f.price,\nCASE WHEN p.booking_agent_id IS NULL THEN 0 ELSE ROUND(f.price*0.10,2) END AS commission\nFROM ticket t JOIN purchase_details p ON p.ticket_id=t.ticket_id\nJOIN flight f ON f.airline_name=t.airline_name AND f.flight_num=t.flight_num\nJOIN customer c ON c.email=p.customer_email\nWHERE ((%(role)s='customer' AND p.customer_email=%(identity)s) OR (%(role)s='agent' AND p.booking_agent_email=%(identity)s))\nAND (%(view)s='all' OR (%(view)s='upcoming' AND f.departure_time>%(now)s) OR (%(view)s='past' AND f.departure_time<=%(now)s))\nAND (%(start)s IS NULL OR (f.departure_time>=%(start)s AND f.departure_time<%(end)s))\nAND (%(source)s='' OR f.departure_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(source)s) OR LOWER(airport_city)=LOWER(%(source)s)))\nAND (%(destination)s='' OR f.arrival_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(destination)s) OR LOWER(airport_city)=LOWER(%(destination)s)))\nORDER BY f.departure_time,t.ticket_id")
+    "SELECT t.ticket_id,t.airline_name,t.flight_num,p.customer_email,c.name AS customer_name,p.purchase_date,\nf.departure_airport,f.arrival_airport,f.departure_time,f.arrival_time,f.status,f.price,\nCASE WHEN p.booking_agent_id IS NULL THEN 0 ELSE ROUND(f.price*0.10,2) END AS commission\nFROM ticket t JOIN purchase_details p ON p.ticket_id=t.ticket_id\nJOIN flight f ON f.airline_name=t.airline_name AND f.flight_num=t.flight_num\nJOIN customer c ON c.email=p.customer_email\nWHERE ((%(role)s='customer' AND p.customer_email=%(identity)s) OR (%(role)s='agent' AND p.booking_agent_email=%(identity)s))\nAND " + FLIGHT_VIEW + "\nAND (%(start)s IS NULL OR (f.departure_time>=%(start)s AND f.departure_time<%(end)s))\nAND (%(source)s='' OR f.departure_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(source)s) OR LOWER(airport_city)=LOWER(%(source)s)))\nAND (%(destination)s='' OR f.arrival_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(destination)s) OR LOWER(airport_city)=LOWER(%(destination)s)))\nORDER BY f.departure_time,t.ticket_id")
 
 define('flight','Purchase review for a selected composite flight key.',
     'SELECT f.*,a.seats,a.seats-(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t JOIN purchases sold ON sold.ticket_id=t.ticket_id WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS remaining,\nTIMESTAMPDIFF(MINUTE,f.departure_time,f.arrival_time) AS duration_minutes,\nd.airport_city AS source_city,r.airport_city AS destination_city\nFROM flight f JOIN airplane a ON a.airline_name=f.airline_name AND a.airplane_id=f.airplane_id\nJOIN airport d ON d.airport_name=f.departure_airport JOIN airport r ON r.airport_name=f.arrival_airport\nWHERE f.airline_name=%(airline)s AND f.flight_num=%(number)s')
@@ -67,7 +73,7 @@ define('top_customers_commission','Agent top 5 customers by commission in past y
     'SELECT c.email,c.name,SUM(ROUND(f.price*0.10,2)) AS value FROM ticket t\nJOIN purchase_details p ON p.ticket_id=t.ticket_id JOIN customer c ON c.email=p.customer_email\nJOIN flight f ON f.airline_name=t.airline_name AND f.flight_num=t.flight_num\nWHERE p.booking_agent_email=%(identity)s AND p.purchase_date>=%(start)s AND p.purchase_date<%(end)s\nGROUP BY c.email,c.name ORDER BY value DESC,c.email LIMIT 5')
 
 define('staff_flights','Staff own-airline schedule with date/route and past/current/future filters.',
-    "SELECT f.*,ap.seats,(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t JOIN purchases sold ON sold.ticket_id=t.ticket_id WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS sold\nFROM flight f JOIN airplane ap ON ap.airline_name=f.airline_name AND ap.airplane_id=f.airplane_id\nWHERE f.airline_name=%(airline)s AND (%(start)s IS NULL OR f.departure_time>=%(start)s) AND (%(end)s IS NULL OR f.departure_time<%(end)s)\nAND (%(view)s='all' OR (%(view)s='upcoming' AND f.departure_time>%(now)s AND LOWER(f.status) IN ('upcoming','delayed')) OR (%(view)s='past' AND f.arrival_time<%(now)s) OR (%(view)s='current' AND f.departure_time<=%(now)s AND f.arrival_time>=%(now)s AND LOWER(f.status) NOT IN ('cancelled','arrived','completed')))\nAND (%(source)s='' OR f.departure_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(source)s) OR LOWER(airport_city)=LOWER(%(source)s)))\nAND (%(destination)s='' OR f.arrival_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(destination)s) OR LOWER(airport_city)=LOWER(%(destination)s)))\nORDER BY f.departure_time,f.flight_num")
+    "SELECT f.*,ap.seats,(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t JOIN purchases sold ON sold.ticket_id=t.ticket_id WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS sold\nFROM flight f JOIN airplane ap ON ap.airline_name=f.airline_name AND ap.airplane_id=f.airplane_id\nWHERE f.airline_name=%(airline)s AND (%(start)s IS NULL OR f.departure_time>=%(start)s) AND (%(end)s IS NULL OR f.departure_time<%(end)s)\nAND " + FLIGHT_VIEW + "\nAND (%(source)s='' OR f.departure_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(source)s) OR LOWER(airport_city)=LOWER(%(source)s)))\nAND (%(destination)s='' OR f.arrival_airport IN (SELECT airport_name FROM airport WHERE LOWER(airport_name)=LOWER(%(destination)s) OR LOWER(airport_city)=LOWER(%(destination)s)))\nORDER BY f.departure_time,f.flight_num")
 
 define('own_flight','Verify staff can address a flight only in their airline.',
     'SELECT * FROM flight WHERE airline_name=%(airline)s AND flight_num=%(number)s')
@@ -261,3 +267,13 @@ ORDER BY same_flight DESC,f.departure_time,f.airline_name,f.flight_num""")
 
 define('authorized_airlines','Current agent dashboard, including assignments without prior sales.',
        'SELECT airline_name FROM booking_agent_work_for WHERE email=%(identity)s ORDER BY airline_name')
+
+# Find candidates without locking the entire timetable. Recheck each row
+# under its primary key so concurrent cancellations and refreshes are safe.
+DUE="""((arrival_time<=%(at)s AND LOWER(status) IN ('upcoming','delayed','in progress'))
+ OR (departure_time<=%(at)s AND LOWER(status) IN ('upcoming','delayed')))"""
+define('due_flights','Scheduled transitions due at this UTC instant.',
+       'SELECT airline_name,flight_num FROM flight WHERE '+DUE)
+define('advance_flight','Advance only a still-due flight and let the history trigger audit it.',
+       """UPDATE flight SET status=CASE WHEN arrival_time<=%(at)s THEN 'Arrived' ELSE 'In progress' END
+WHERE airline_name=%(airline_name)s AND flight_num=%(flight_num)s AND """+DUE)

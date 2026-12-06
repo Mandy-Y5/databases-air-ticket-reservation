@@ -42,7 +42,9 @@ def create_app(config=None):
     @app.context_processor
     def context():return {'errors':getattr(g,'errors',{})}
 
-    from services import InputError
+    from services import InputError,FLIGHT_VIEWS,refresh_flights
+    app.before_request(refresh_flights)
+    app.jinja_env.globals.update(flight_views=FLIGHT_VIEWS)
 
     @app.errorhandler(InputError)
     def validation(error):

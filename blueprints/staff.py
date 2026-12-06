@@ -3,7 +3,7 @@ from dateutil.relativedelta import relativedelta
 import pymysql
 from flask import Blueprint,abort,flash,g,redirect,render_template,request,url_for
 from auth import login_required,permission_required
-from services import (STATUSES,InputError,field,email,integer,date_time,price_value,now,today,date_range,
+from services import (STATUSES,FLIGHT_VIEWS,InputError,field,email,integer,date_time,price_value,now,today,date_range,
     source_filters,scope,report_params,dashboard_data,sales,total,buckets,normalize,flight_key)
 from db import execute,one,transaction
 from queries import Q
@@ -20,10 +20,9 @@ def home():return render_template('home.html',title='A clearer view of your airl
 @login_required('staff')
 def flights():
     view=request.args.get('view','upcoming')
-    if view not in ('all','upcoming','past','current'):raise InputError('view','Choose a valid flight view.')
-    default_start=today()-relativedelta(years=1) if view in ('past','current') else today()
-    default_end=today()+timedelta(days=1) if view=='past' else today()+timedelta(days=30)
-    start,end,_=date_range(None,None) if view=='all' else date_range(default_start,default_end)
+    if view not in FLIGHT_VIEWS:raise InputError('view','Choose a valid flight view.')
+    defaults=(today(),today()+timedelta(days=30)) if view=='upcoming' else (None,None)
+    start,end,_=date_range(*defaults)
     rows=execute(Q['staff_flights'],dict(scope(),**source_filters(),view=view,start=start,end=end))
     return render_template('staff_flights.html',title='Flight operations',subtitle='Your airline. Every flight. One place.',rows=rows,view=view,statuses=STATUSES)
 
@@ -53,6 +52,11 @@ def status():
         flight = one(Q['lock_flight'], p)
         if not flight:
             abort(404, 'This flight is not part of your airline.')
+        instant=now()
+        if p['status'] in ('Upcoming','Delayed') and flight['departure_time']<=instant:
+            raise InputError('status','Scheduled departure has passed. Choose In progress, Arrived or Cancelled as appropriate.')
+        if p['status']=='In progress' and flight['arrival_time']<=instant:
+            raise InputError('status','Scheduled arrival has passed. Choose Arrived or Cancelled.')
         if flight['status'].lower() == 'cancelled' and p['status'] != 'Cancelled':
             check_schedule(dict(p, plane=flight['airplane_id'], departure=flight['departure_time'], arrival=flight['arrival_time']))
         execute('SET @waypoint_staff=%(identity)s', p)

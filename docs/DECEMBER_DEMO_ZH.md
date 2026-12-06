@@ -87,3 +87,13 @@ Alice 买 901。趁还有一席，再买同一班，应提示 already has a tick
 We block duplicate tickets for the same passenger across both booking channels. A different flight with overlapping times triggers a warning. We check availability again before issuing the ticket.
 
 已取消航班不参与时间比较。首尾相接不提醒，不检查最短转机时间。代理只看获授权航司的冲突详情。
+
+## 航班分类与状态历史 / Flight categories
+
+Customer 和 Agent 打开 My flights，Staff 打开 Flight operations。三种身份都可以切换 Upcoming、In progress、Past flights、Cancelled 和 All。客户看自己的票，代理看自己经手的票，员工看本航司。员工默认只看未来 30 天，其他分类可单独按日期筛选。
+
+用 Operator 打开 All，选一班独立练习航班，记下原状态。改为 Cancelled 后检查它只在 Cancelled 和 All 中出现，再恢复原状态。不要取消用于候补和收入演示的 901。演示自动更新时，可用空闲飞机新建一班两分钟后起飞、再过两分钟抵达的短时测试航班。分别在计划起飞和抵达后刷新，查看 In progress、Past flights 和乘客名单下方的 Status history。若中途未访问，系统直接补到当前状态。
+
+按 UTC 计划时间模拟。打开或刷新业务页面时，Upcoming 和 Delayed 在计划起飞时转为 In progress，到达时转为 Arrived。系统没有实时航班数据，延误标签不会自动推迟时间。已取消航班保持取消。历史中的 Automatic (UTC) 表示系统更新，时间是实际写入时间。In progress 为空也可能完全正常。
+
+All three roles use the same flight categories. On refresh, the demo advances flights using scheduled UTC times. Cancelled flights stay cancelled. The history distinguishes automatic changes from operator updates.

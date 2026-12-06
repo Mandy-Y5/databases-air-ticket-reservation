@@ -329,6 +329,9 @@ def test_supplied_project2_import_accounts_results_and_unknown_dates(client,app)
         assert one('SELECT COUNT(*) AS n FROM purchases WHERE purchase_date IS NULL')['n']==6
         with pytest.raises(ValueError):import_project2()
         assert one('SELECT COUNT(*) AS n FROM ticket')['n']==6
+        # Move this fixture before the first dashboard refresh advances expired flights.
+        future=now()+timedelta(days=10)
+        execute('UPDATE flight SET departure_time=%(future)s,arrival_time=%(arrival)s WHERE flight_num=%(number)s',{'future':future,'arrival':future+timedelta(hours=15),'number':'587'})
     for role,identity,password,home in [
         ('customer','alice.chen@example.com','AliceDemo123!','/customer/home'),
         ('agent','agent@example.com','AgentDemo123!','/agent/home'),
@@ -344,8 +347,6 @@ def test_supplied_project2_import_accounts_results_and_unknown_dates(client,app)
     with app.app_context():
         assert execute(Q['sales'],{'role':'customer','identity':'alice.chen@example.com','airline':'','start':'2000-01-01','end':'2099-01-01'})==[]
         assert len(execute(Q['customer_history'],{'airline':'China Eastern','customer':'alice.chen@example.com','now':now()}))==1
-        future=now()+timedelta(days=10)
-        execute('UPDATE flight SET departure_time=%(future)s,arrival_time=%(arrival)s WHERE flight_num=%(number)s',{'future':future,'arrival':future+timedelta(hours=15),'number':'587'})
     assert b'>587<' in client.get('/').data
     assert b'already has a ticket' in post(client,'/customer/purchase',{'airline':'China Eastern','number':'587'}).data
     post(client,'/auth/logout')
@@ -1031,3 +1032,58 @@ def test_agent_dashboard_assignments_refresh_and_isolation(app,client):
     assert b'China Eastern' in panel() and b'Waypoint Air' not in panel()
     login(client)
     assert b'Authorized Airlines' not in client.get('/customer/home').data
+
+
+@pytest.mark.parametrize('role,identity',[
+    ('customer','clara@example.com'),('agent','agent@example.com'),('staff','staff@ce.example')])
+def test_shared_flight_lifecycle(app,client,monkeypatch,role,identity):
+    import services
+    key=dict(airline='China Eastern',number=101)
+    with app.app_context():
+        flight=one(Q['own_flight'],key)
+        execute(Q['status_update'],dict(key,status='Delayed'))
+    login(client,role,identity)
+    def check(instant,expected,status):
+        monkeypatch.setattr(services,'now',lambda:instant)
+        for view in ('upcoming','current','past','cancelled','all'):
+            page=client.get('/'+role+'/flights?view='+view)
+            assert page.status_code==200
+            assert b'In progress' in page.data and b'>Cancelled<' in page.data
+            assert (b'>101<' in page.data)==(view in (expected,'all'))
+        with app.app_context():
+            assert one(Q['own_flight'],key)['status']==status
+    check(flight['departure_time']-timedelta(seconds=1),'upcoming','Delayed')
+    check(flight['departure_time'],'current','In progress')
+    check(flight['arrival_time']-timedelta(seconds=1),'current','In progress')
+    check(flight['arrival_time'],'past','Arrived')
+    with app.app_context():
+        history=execute(Q['status_history'],key)
+        assert [h['new_status'] for h in history]==['Arrived','In progress','Delayed']
+        assert history[0]['changed_by']=='Automatic (UTC)'
+        execute(Q['status_update'],dict(key,status='Cancelled'))
+    check(flight['arrival_time']+timedelta(days=1),'cancelled','Cancelled')
+
+
+def test_public_refresh_catches_overdue_and_preserves_operator_decisions(app,client):
+    key=dict(airline='China Eastern',number=101)
+    with app.app_context():
+        execute("UPDATE flight SET departure_time=UTC_TIMESTAMP()-INTERVAL 2 DAY,arrival_time=UTC_TIMESTAMP()-INTERVAL 1 DAY WHERE airline_name='China Eastern' AND flight_num=101")
+    client.get('/')
+    with app.app_context():
+        assert one(Q['own_flight'],key)['status']=='Arrived'
+    login(client,'staff','operator@ce.example')
+    assert post(client,'/staff/flights/status',dict(number=101,status='In progress')).status_code==400
+    assert post(client,'/staff/flights/status',dict(number=102,status='Cancelled')).status_code==302
+    assert b'>102<' in client.get('/staff/flights?view=cancelled').data
+    assert b'>102<' not in client.get('/staff/flights?view=upcoming').data
+
+
+def test_stale_clock_update_cannot_reverse_operator_cancellation(app):
+    with app.app_context():
+        key=dict(airline='China Eastern',number=101)
+        at=one(Q['own_flight'],key)['departure_time']
+        candidate=dict(airline_name=key['airline'],flight_num=key['number'])
+        assert candidate in execute(Q['due_flights'],dict(at=at))
+        execute(Q['status_update'],dict(key,status='Cancelled'))
+        assert execute(Q['advance_flight'],dict(candidate,at=at))['rows']==0
+        assert one(Q['own_flight'],key)['status']=='Cancelled'

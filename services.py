@@ -11,6 +11,24 @@ from db import execute,one,transaction
 from queries import Q
 
 STATUSES=('Upcoming','In progress','Delayed','Arrived','Cancelled')
+FLIGHT_VIEWS={'upcoming':'Upcoming','current':'In progress','past':'Past flights',
+              'cancelled':'Cancelled','all':'All'}
+
+def refresh_flights():
+    """Advance the demo timetable on page access, using one UTC snapshot."""
+    if request.blueprint not in ('public','customer','agent','staff'):
+        return
+    at=now()
+    due=execute(Q['due_flights'],dict(at=at))
+    if not due:
+        return
+    execute("SET @waypoint_staff='Automatic (UTC)'")
+    try:
+        for flight in due:
+            execute(Q['advance_flight'],dict(flight,at=at))
+    finally:
+        execute('SET @waypoint_staff=NULL')
+
 class InputError(ValueError):
     def __init__(self,field,message):self.field=field;super().__init__(message)
 
@@ -104,7 +122,7 @@ def flight_key(airline,number):
 
 def ticket_list():
     view=request.args.get('view','upcoming')
-    if view not in ('upcoming','past','all'):raise InputError('view','Choose Upcoming, Past or All.')
+    if view not in FLIGHT_VIEWS:raise InputError('view','Choose a valid flight view.')
     start,end,_=date_range(None,None)
     rows=execute(Q['tickets'],dict(scope(),**source_filters(),view=view,start=start,end=end))
     return render_template('my_flights.html',title='My flights',subtitle='Every reservation, one clear view.',rows=rows,view=view)

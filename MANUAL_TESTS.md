@@ -8,7 +8,7 @@ Import schema.sql then seed.sql into a new database and start the app. All demo 
 | 2 | Public status | Look up MU101 on its departure or arrival date. See status, airports and timestamps. Omit the date: inline validation. Optional airline disambiguates identical flight numbers. |
 | 3 | Registration | Create a full customer; missing/invalid dates/passwords are rejected inline. Register an agent with a positive agent ID. An existing email is rejected; a different email may use ID 1001 because the professor ER keys agents by email. Register staff in China Eastern: no permissions. New agent has no airline assignment. |
 | 4 | Login and home | Select the correct role; customers enter email/password, agents also enter agent ID, and staff enter username/password. Wrong password or wrong role: inline error. Success: role-specific overview with nav, user card and KPI tiles. Staff usernames need not be email addresses. |
-| 5 | Customer flights | Login alice@example.com. Default Upcoming; switch Past and All reservations. Filter source/destination by city/airport and both date bounds. Other customers' tickets are absent. |
+| 5 | Customer flights | Login alice@example.com. Default Upcoming; switch In progress, Past flights, Cancelled and All. Filter source/destination by city/airport and both date bounds. Other customers' tickets are absent. |
 | 6 | Customer purchase | Search and select MU101; confirm. A new owned ticket and date-only ticket_purchase row appear together and My flights shows confirmation. Attempt MU103 after its last seat is taken: sold-out error. Past/cancelled flights cannot be bought. Changing hidden customer/price/agent values cannot alter server identity or fare. |
 | 7 | Customer spending | Past-year total and six-month bar chart appear. Select an inclusive date range or one month; both total and chart update. Missing months are zero-filled. Missing/reversed bounds are rejected. |
 | 8 | Customer logout | Log out via sidebar. Goodbye page appears, with home/sign-in links. A protected URL now redirects to login. |
@@ -76,7 +76,7 @@ All anonymous protected GETs redirect to login. Missing/invalid CSRF yields 400.
 ## Project 3 default staff schedule (pages 4-5)
 
 - As admin@ce.example, open /staff/flights without parameters: Upcoming is active; MU101/MU102/MU103 appear, MU200 and Waypoint Air flights do not.
-- Schedule and In the air still allow seeing MU200; Past flights permits earlier journeys. Custom dates can extend the upcoming window.
+- Check flight 200 under All. It moves from In progress to Past flights at scheduled arrival on refresh. Custom dates can extend the upcoming window.
 - Open /staff/flights/new: own-airline next-30-day departures appear beneath the form, with manifest links, status and seat totals.
 - Trigger a validation error: the form error and upcoming list are both retained. Create a valid future flight within the window: after redirect it is visible, and reopening the form includes it.
 - A departure beyond 30 days is excluded from both default lists but can be found with an appropriate date filter. Both regression cases test this in an isolated database.
@@ -93,3 +93,7 @@ All anonymous protected GETs redirect to login. Missing/invalid CSRF yields 400.
 We block duplicate tickets for the same passenger across both booking channels. A different flight with overlapping times triggers a warning. We check availability again before issuing the ticket. The application locks the flight and customer before checking existing purchases. Imported or earlier orders remain unchanged. Cancelled flights and touching intervals do not trigger warnings. No transfer buffer is assumed. Agents see details only for assigned airlines. Confirmation expires after ten minutes or a changed conflict list.
 
 On a new two-seat flight, book for Alice, retry directly and via agent (both rejected). Open checkout as Clara before an agent buys the last seat for Bob. Submit as Clara and verify sold out and exactly two passengers. On a separate overlapping flight verify Go back leaves inventory unchanged and Book anyway issues one ticket.
+
+## Flight lifecycle
+
+All three roles use the same flight categories. On refresh, the demo advances flights using scheduled UTC times. Cancelled flights stay cancelled. The history distinguishes automatic changes from operator updates. Test the same ticket as its customer, selling agent and airline staff. Check the exact departure and arrival boundaries. Repeated refreshes must not duplicate history. Cancel a separate future flight, check Cancelled and All, then restore its original state. An expired schedule must reject a return to Upcoming.

@@ -153,3 +153,11 @@ On a new two-seat flight, book for Alice, retry directly and via agent (both rej
 ## Agent Overview
 
 The dashboard lists the airlines that have authorized this agent. We load the list from booking_agent_work_for and check authorization again at checkout. Refresh Overview after an administrator grants access. See the [December rehearsal card](docs/DEMO_QUICK_REFERENCE.html) for the demo sequence.
+
+## Flight categories and the demo clock
+
+All three roles use the same flight categories. On refresh, the demo advances flights using scheduled UTC times. Cancelled flights stay cancelled. The history distinguishes automatic changes from operator updates.
+
+Upcoming includes Delayed until scheduled departure. In progress ends at scheduled arrival. Past flights includes Arrived and legacy Completed. Cancelled is separate. All respects the same ownership and airline limits. Staff Upcoming defaults to the next 30 UTC calendar days.
+
+This is a timetable simulation. Delayed does not change timestamps. There is no live feed or background timer. Public and role pages catch up overdue records on request, including imported schedules. Refresh an idle page to see changes. A missed interval goes directly to the due state. The history trigger records the write time and Automatic (UTC). Operators can still cancel or report an early transition. Expired states are rejected. To inspect original imported statuses, run the original queries before opening the site.

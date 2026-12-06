@@ -150,3 +150,6 @@ button:hover,.button:hover,.search-tabs a:hover{filter:brightness(.96)}
 }
 .agent-airlines li span {overflow-wrap:anywhere;min-width:0}
 .agent-airlines li svg {flex:none}
+
+.page-tabs.flight-views {flex-wrap:wrap;row-gap:.3rem}
+.page-tabs.flight-views a {white-space:nowrap}

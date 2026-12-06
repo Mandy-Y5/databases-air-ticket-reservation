@@ -58,7 +58,7 @@ qa.customer@example.com、qa.agent@example.com、qa_staff 是十月历史验收�
 
 ## 第四幕：员工管理（5–7 分钟）
 
-1. Admin 登录。默认航班页应是未来 30 天未出发列表；切换 In the air、Past 和自定义路线/日期。
+1. Admin 登录。默认航班页应是未来 30 天未出发列表；切换 In progress、Past flights、Cancelled、All 和自定义路线/日期。
 2. 点击 101 的乘客名单。尝试另一个航司的名单应被拒绝。
 3. Add airplane 输入新编号、容量，确认完整本航司机队。
 4. Add airport 新增机场名和城市，确认目录中出现。机场是共享目录，由 Admin 添加。
