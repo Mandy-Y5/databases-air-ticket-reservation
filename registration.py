@@ -8,7 +8,7 @@ import phonenumbers as phones
 from flask import request
 from services import InputError
 
-PASSWORD_HINT = '8–128 characters, including at least one letter (A–Z or a–z) and one digit (0–9).'
+PASSWORD_HINT = '8–16 characters, including at least one letter (A–Z or a–z) and one digit (0–9).'
 PASSPORT_HINT = '5–15 letters (A–Z) or digits. No spaces or punctuation.'
 PHONE_HINT = 'Enter a mainland China number, or start with + and the international calling code, e.g. +1 212 555 0123.'
 
@@ -30,7 +30,7 @@ def directory():
 
 
 def check_password(value):
-    if not 8 <= len(value) <= 128 or not re.search('[a-zA-Z]',value) or not re.search('[0-9]',value):
+    if not 8 <= len(value) <= 16 or not re.search('[a-zA-Z]',value) or not re.search('[0-9]',value):
         raise InputError('password', PASSWORD_HINT)
 
 

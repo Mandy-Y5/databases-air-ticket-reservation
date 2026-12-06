@@ -853,3 +853,9 @@ def test_map_requires_consent_and_handles_misses_and_outages(client,monkeypatch)
     assert calls[0]==('Another Road','Shanghai','Shanghai',{'cn'})
     data.update(email='manual@example.com',street_check='manual')
     assert post(client,'/auth/register',data).status_code==302 and len(calls)==3
+
+
+@pytest.mark.parametrize('length,expected', [(7,400),(8,302),(16,302),(17,400)])
+def test_password_length_boundaries(client,length,expected):
+    data=dict(customer_fields(),password='a'*(length-1)+'1')
+    assert post(client,'/auth/register',data).status_code==expected

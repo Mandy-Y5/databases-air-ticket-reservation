@@ -128,7 +128,7 @@ GitHub repository: https://github.com/Mandy-Y5/databases-air-ticket-reservation 
 
 ### Registration checks (December 6)
 
-Install the updated requirements, including phonenumberslite. Existing accounts can still sign in. New passwords need 8–128 characters with an ASCII letter and digit. The classroom passport format allows 5–15 ASCII letters/digits and expiry strictly after today in UTC. Neither rule authenticates a document. Phone numbering plans default to mainland China. Use +country code elsewhere. No SMS is sent.
+Install the updated requirements, including phonenumberslite. Existing accounts can still sign in. New passwords need 8–16 characters with an ASCII letter and digit. The classroom passport format allows 5–15 ASCII letters/digits and expiry strictly after today in UTC. Neither rule authenticates a document. Phone numbering plans default to mainland China. Use +country code elsewhere. No SMS is sent.
 
 The offline country/territory selector and city–region pairs use [GeoNames](https://download.geonames.org/export/dump/) countryInfo, cities500 and admin1CodesASCII (December 2026 download), adapted with selected aliases, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Coverage and spellings are incomplete. Passport country is independent of residence.
 
