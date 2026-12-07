@@ -350,3 +350,8 @@ td {font-size:13px;line-height:1.5}
  .trip-grid span {display:none}
  .trip-grid>strong {font-size:.72rem}
 }
+
+/* Use the fare container's gap for every action, including comparison. */
+.flight-card .flight-fare > a:not(.button) {margin:0}
+.panel.trip-review.booking-notice {max-width:none;margin:0 0 24px;border:1px solid #dbad59;background:#fff9ed}
+.booking-notice h2 {margin-top:0}

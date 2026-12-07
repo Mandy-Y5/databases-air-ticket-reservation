@@ -128,7 +128,16 @@ def ticket_list():
     instant=now()
     for row in rows:
         row['within_cutoff']=row['departure_time']-instant<timedelta(hours=24)
-    return render_template('my_flights.html',title='My flights',subtitle='Every reservation, one clear view.',rows=rows,view=view)
+    booked=None
+    previous=[]
+    if g.user['role']=='customer' and view=='upcoming':
+        selected=request.args.get('booked',type=int)
+        booked=next((r for r in rows if r['ticket_id']==selected),None)
+        if booked:
+            previous=[r for r in rows if r['ticket_id']!=selected
+                      and r['departure_time']<booked['arrival_time']
+                      and r['arrival_time']>booked['departure_time']]
+    return render_template('my_flights.html',booked=booked,previous=previous,title='My flights',subtitle='Every reservation, one clear view.',rows=rows,view=view)
 
 def purchase_page():
     airline=request.values.get('airline','');number=request.values.get('number','');p=flight_key(airline,number)
@@ -172,7 +181,7 @@ def purchase_page():
                             visible=[f if f['airline_name'] in allowed else None for f in conflicts]
                         return render_template('purchase.html',title='Review schedule conflict',
                             subtitle='No ticket has been issued.',flight=flight,customer=customer,
-                            conflicts=visible,ack=signer.sign(digest).decode())
+                            conflicts=visible,cutoff=now()+timedelta(hours=24),ack=signer.sign(digest).decode())
                 available=one(Q['available_ticket'],p)
                 ticket_id=available['ticket_id'] if available else execute(Q['insert_ticket'],p)['lastrowid']
                 data=dict(p,ticket_id=ticket_id,customer=customer,purchase_date=today(),
@@ -182,6 +191,8 @@ def purchase_page():
                 execute(Q['waitlist_leave'],dict(p,identity=customer))
                 if data['agent_email']:execute(Q['insert_agent_identity'],data)
             flash('Reservation confirmed. Ticket #'+str(ticket_id)+' is ready in My flights.','success')
+            if conflicts and g.user['role']=='customer':
+                return redirect(url_for('customer.flights',booked=ticket_id))
             return redirect(url_for(g.user['role']+'.flights'))
         except InputError as error:
             g.errors[error.field]=str(error)

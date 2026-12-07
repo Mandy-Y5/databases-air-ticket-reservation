@@ -4,8 +4,8 @@
 <dialog open id="schedule-warning" class="panel" aria-labelledby="warning-title">
 <h2 id="warning-title">Flight times overlap</h2>
 <p>{{ flight.airline_name }} {{ flight.flight_num }} · {{ flight.departure_time }} – {{ flight.arrival_time }} UTC</p>
-<p>This passenger already has the following conflicting flights (UTC)</p>
-<ul>{% for f in conflicts %}<li>{% if f %}<strong>{{ f.airline_name }} {{ f.flight_num }}</strong><br>{{ f.departure_time }} – {{ f.arrival_time }}{% else %}Another airline · Ask the passenger to review their itinerary.{% endif %}</li>{% endfor %}</ul>
+<p>{{ 'You already have' if g.user.role=='customer' else 'Your customer already has' }} the following conflicting flights (UTC)</p>
+<ul>{% for f in conflicts %}<li>{% if f %}<strong>{{ f.airline_name }} {{ f.flight_num }}</strong><br>{{ f.departure_time }} – {{ f.arrival_time }}{% if g.user.role=='customer' %}<br><strong>{{ 'Cancellation closed. You cannot cancel this ticket after booking.' if f.departure_time < cutoff else 'After booking, you can review cancellation until 24 hours before this departure.' }}</strong>{% endif %}{% else %}Another airline · Ask the passenger to review their itinerary.{% endif %}</li>{% endfor %}</ul>
 <p>No new ticket has been issued. Booking anyway keeps both reservations.</p>
 <form method="post">{{ csrf() }}
 <input type="hidden" name="customer" value="{{ customer }}">

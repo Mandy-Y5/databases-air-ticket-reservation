@@ -28,7 +28,7 @@
       <div class="compare-fare"><strong>USD {{ f.price|usd }}</strong>
         <span class="{{ 'saving' if f.difference<0 else '' }}">{{ ('+' if f.difference>0 else '') ~ (f.difference|usd) ~ ' USD' if f.difference else 'Same fare' }}</span>
       </div>
-      {% if g.user and g.user.role in ('customer','agent') %}<a class="button" href="{{ url_for(g.user.role+'.purchase',airline=f.airline_name,number=f.flight_num) }}">Select {{ icon('arrow',16) }}</a>
+      {% if g.user and g.user.role in ('customer','agent') %}<a class="button" href="{{ url_for(g.user.role+'.purchase',airline=f.airline_name,number=f.flight_num) }}">{{ 'Book this flight' if exact and g.user.role=='customer' else 'Select' }} {{ icon('arrow',16) }}</a>
       {% elif not g.user %}<a class="button" href="{{ url_for('auth_routes.login') }}">Sign in to book</a>{% endif %}
     </article>
     {% endfor %}

@@ -1159,3 +1159,25 @@ def test_calendar_cancel_compare(client,app,monkeypatch):
     with app.app_context():
         for table in ('ticket','purchases','purchase_agent_identity'):
             assert not one('SELECT * FROM '+table+' WHERE ticket_id=%(ticket_id)s',t)
+
+
+def test_compare_then_review_original(client,app):
+    import re
+    login(client)
+    path='/customer/purchase'
+    assert post(client,path,dict(airline='China Eastern',number=101)).status_code==302
+    assert b'Book this flight' in client.get('/alternatives/China%20Eastern/101?match=exact').data
+    data=dict(airline='Waypoint Air',number=201)
+    warning=post(client,path,data)
+    assert b'After booking, you can review cancellation' in warning.data
+    data['ack']=re.search(rb'name="ack" value="([^"]+)"',warning.data)[1].decode()
+    result=post(client,path,data)
+    notice=client.get(result.location).data
+    assert b'Both bookings are active' in notice and b'Keep all tickets' in notice
+    review=re.search(rb'href="([^"]+)">Review cancellation of China Eastern 101',notice)[1].decode()
+    assert b'Confirm cancellation' in client.get(review).data
+    assert b'Both bookings are active' in client.get(result.location).data
+    assert post(client,review,dict(confirm='yes')).status_code==303
+    remaining=client.get(result.location).data
+    assert b'Both bookings are active' not in remaining
+    assert b'>201<' in remaining and b'>101<' not in remaining
