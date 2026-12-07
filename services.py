@@ -125,6 +125,9 @@ def ticket_list():
     if view not in FLIGHT_VIEWS:raise InputError('view','Choose a valid flight view.')
     start,end,_=date_range(None,None)
     rows=execute(Q['tickets'],dict(scope(),**source_filters(),view=view,start=start,end=end))
+    instant=now()
+    for row in rows:
+        row['within_cutoff']=row['departure_time']-instant<timedelta(hours=24)
     return render_template('my_flights.html',title='My flights',subtitle='Every reservation, one clear view.',rows=rows,view=view)
 
 def purchase_page():

@@ -330,3 +330,23 @@ td {font-size:13px;line-height:1.5}
   .chart-panel .panel-heading>.icon {display:none}
   .search-footnote,.results-count {font-size:12px;line-height:1.5}
 }
+
+.trip-review {padding:clamp(16px,3vw,36px);max-width:760px;margin:auto}
+.trip-review h2,.trip-review p {margin:16px 0;line-height:1.55}
+.trip-review nav,.trip-review form {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.trip-review input {width:auto;max-width:100%}
+.trip-review>a,.trip-link {color:#174b78;text-decoration:underline;text-underline-offset:3px}
+.trip-link {display:block;margin-top:10px;font-size:.88rem;font-weight:600}
+.calendar-box {max-width:1200px;container-type:inline-size}
+.trip-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:24px}
+.trip-grid>strong {text-align:center;font-size:.85rem}
+.trip-grid>:is(div,a) {padding:9px;background:#f3f6fa;border-radius:10px;min-height:78px;overflow-wrap:anywhere}
+.trip-grid>a {background:#dceaff;color:#102f55;font-weight:700}
+.trip-grid>a:hover {background:#c5dcfa}
+.trip-grid [aria-current] {outline:2px solid #ba6812;outline-offset:-2px}
+.trip-grid small,.trip-grid span {display:block;margin-top:6px;font-size:.82rem;line-height:1.45}
+@container (max-width:680px) {
+ .trip-grid>:is(div,a) {padding:5px 1px;text-align:center;min-height:52px}
+ .trip-grid span {display:none}
+ .trip-grid>strong {font-size:.72rem}
+}

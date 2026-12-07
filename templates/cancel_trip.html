@@ -1,0 +1,16 @@
+{% extends 'layout_dashboard.html' %}
+{% from 'partials/forms.html' import csrf with context %}
+{% block page %}
+<section class="panel trip-review">
+<a href="{{ url_for('customer.flights') }}">← My flights</a>
+<h2>{{ trip.departure_airport }} → {{ trip.arrival_airport }}</h2>
+<p>{{ trip.airline_name }} {{ trip.flight_num }} · Ticket #{{ trip.ticket_id }}</p>
+<p>Departure · {{ trip.departure_time }} UTC · USD {{ trip.price|usd }}</p>
+<p>Cancellation deadline · {{ deadline }} UTC (24 hours before departure)</p>
+{% if allowed %}
+<p>This permanently removes your reservation from My flights, spending and sales reports. It does not cancel the flight. No real payment or refund is processed.</p>
+<form method="post">{{ csrf() }}<a class="button button-secondary" href="{{ url_for('customer.flights') }}">Keep ticket</a>
+<button class="button" name="confirm" value="yes">Confirm cancellation</button></form>
+{% else %}<p>Cancellation closed. Only upcoming or delayed flights at least 24 hours away qualify.</p>{% endif %}
+</section>
+{% endblock %}

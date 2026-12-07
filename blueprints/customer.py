@@ -80,3 +80,55 @@ def waitlist(airline, number):
     return render_template('waitlist.html', title='Flight waitlist', flight=flight, origin=origin, back_label=back_label,
                            open_flight=flight['departure_time']>now() and flight['status'].lower() in ('upcoming','delayed'),
                            place=one(Q['waitlist_position'], key))
+
+@bp.get('/calendar')
+@login_required('customer')
+def calendar_view():
+    import calendar
+    from datetime import datetime
+    from services import scope
+    try:
+        first=datetime.strptime(request.args.get('month',today().strftime('%Y-%m')), '%Y-%m').date()
+        if not 1001 <= first.year <= 9998:
+            abort(400)
+    except ValueError:
+        abort(400,'Choose a valid month.')
+    step=relativedelta(months=1)
+    trips={}
+    for row in execute(Q['tickets'],dict(scope(),view='all',source='',destination='',start=first,end=first+step)):
+        trips.setdefault(row['departure_time'].date(),[]).append(row)
+    return render_template('trip_calendar.html',title='Flight calendar',first=first,prev=first-step,
+        following=first+step,weeks=calendar.Calendar().monthdatescalendar(first.year,first.month),
+        trips=trips,today=today())
+
+
+@bp.route('/tickets/<int:ticket_id>/cancel',methods=['GET','POST'])
+@login_required('customer')
+def cancel(ticket_id):
+    from flask import flash
+    key=dict(identity=g.user['identity'],id=ticket_id)
+    trip=one(Q['owned_trip'],key)
+    if not trip:
+        abort(404)
+    if request.method=='GET':
+        return render_template('cancel_trip.html',title='Review cancellation',trip=trip,
+            deadline=trip['departure_time']-timedelta(hours=24),allowed=can_cancel(trip,now()))
+    if request.form.get('confirm')!='yes':
+        abort(400,'Confirm cancellation first.')
+    with transaction():
+        one(Q['lock_flight'],dict(airline=trip['airline_name'],number=trip['flight_num']))
+        one(Q['lock_customer'],key)
+        current=one(Q['locked_trip'],key)
+        if not current or any(current[k]!=trip[k] for k in ('airline_name','flight_num')):
+            abort(409,'Reservation changed. Refresh My flights.')
+        if not can_cancel(current,now()):
+            abort(409,'Cancellation requires an upcoming or delayed flight at least 24 hours away.')
+        execute(Q['unlink_agent'],key)
+        execute(Q['cancel_trip'],key)
+        execute(Q['release_ticket'],key)
+    flash(f'Ticket #{ticket_id} cancelled. No payment was processed.','success')
+    return redirect(url_for('.flights'),303)
+
+
+def can_cancel(trip,instant):
+    return trip['status'].lower() in ('upcoming','delayed') and trip['departure_time']-instant>=timedelta(hours=24)

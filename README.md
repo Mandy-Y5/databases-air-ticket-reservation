@@ -161,3 +161,9 @@ All three roles use the same flight categories. On refresh, the demo advances fl
 Upcoming includes Delayed until scheduled departure. In progress ends at scheduled arrival. Past flights includes Arrived and legacy Completed. Cancelled is separate. All respects the same ownership and airline limits. Staff Upcoming defaults to the next 30 UTC calendar days.
 
 This is a timetable simulation. Delayed does not change timestamps. There is no live feed or background timer. Public and role pages catch up overdue records on request, including imported schedules. Refresh an idle page to see changes. A missed interval goes directly to the due state. The history trigger records the write time and Automatic (UTC). Operators can still cancel or report an early transition. Expired states are rejected. To inspect original imported statuses, run the original queries before opening the site.
+
+### Customer trip tools
+
+My flights → Flight calendar groups all owned reservations by UTC departure day, including agent bookings. Select a day for details. Compare prices on a flight or upcoming ticket lists other bookable departures with identical airports and departure timestamp, cheapest first. The separate alternatives search covers the next 72 hours.
+
+Cancel ticket requires confirmation and at least 24 hours before scheduled departure (inclusive, UTC, Upcoming or Delayed). The transaction removes the owned purchase and agent attribution. A shared imported ticket stays occupied until its last owner cancels. Reports reflect remaining sales. No cancellation history, real refund or automatic waitlist promotion is provided. Airline cancellations remain separate.

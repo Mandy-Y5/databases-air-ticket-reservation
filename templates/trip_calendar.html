@@ -1,0 +1,25 @@
+{% extends 'layout_dashboard.html' %}
+{% block page %}
+<section class="panel trip-review calendar-box">
+<a href="{{ url_for('customer.flights') }}">← My flights</a>
+<h2>{{ first.strftime('%B %Y') }}</h2>
+<p>All reservations by departure date in UTC. Select a travel day to see your tickets.</p>
+<nav aria-label="Calendar month">
+<a class="button button-secondary" href="?month={{ prev.strftime('%Y-%m') }}">← Previous</a>
+<a class="button button-secondary" href="{{ url_for('customer.calendar_view') }}">Today</a>
+<a class="button button-secondary" href="?month={{ following.strftime('%Y-%m') }}">Next →</a>
+<form><input aria-label="Jump to month" name="month" type="month" required value="{{ first.strftime('%Y-%m') }}"><button class="button">Go</button></form></nav>
+<div class="trip-grid">
+{% for label in 'Mon Tue Wed Thu Fri Sat Sun'.split() %}<strong>{{ label }}</strong>{% endfor %}
+{% for week in weeks %}{% for day in week %}
+{% if day.month!=first.month %}<div></div>
+{% elif day in trips %}
+<a href="{{ url_for('customer.flights',view='all',start=day,end=day) }}" {% if day==today %}aria-current="date"{% endif %}>{{ day.day }}
+<small>{{ trips[day]|length }} ✈</small>
+{% for t in trips[day] %}<span>{{ t.departure_time.strftime('%H:%M') }} · {{ t.departure_airport }} → {{ t.arrival_airport }}<br>{{ t.airline_name }} {{ t.flight_num }} · {{ t.status }}</span>{% endfor %}</a>
+{% else %}<div {% if day==today %}aria-current="date"{% endif %}>{{ day.day }}</div>{% endif %}
+{% endfor %}{% endfor %}
+</div>
+{% if not trips %}<p>No departures this month. Try another month or return to My flights.</p>{% endif %}
+</section>
+{% endblock %}

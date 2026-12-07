@@ -180,7 +180,7 @@ define('schedule_conflict', 'Find an overlapping active assignment for this airp
     SELECT flight_num FROM flight WHERE airline_name=%(airline)s AND airplane_id=%(plane)s
     AND flight_num<>%(number)s AND status<>'Cancelled' AND departure_time<%(arrival)s
     AND arrival_time>%(departure)s ORDER BY departure_time LIMIT 1""")
-define('alternatives', 'Available same-airport departures within 72 hours of the selected departure.', """
+FARE_OPTIONS = """
     SELECT f.airline_name,f.flight_num,f.departure_time,f.arrival_time,f.price, f.price-original.price AS difference,
         a.seats-(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t JOIN purchases p USING(ticket_id)
                  WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS remaining
@@ -189,12 +189,15 @@ define('alternatives', 'Available same-airport departures within 72 hours of the
     JOIN airplane a ON a.airline_name=f.airline_name AND a.airplane_id=f.airplane_id
     WHERE original.airline_name=%(airline)s AND original.flight_num=%(number)s
       AND (f.airline_name<>original.airline_name OR f.flight_num<>original.flight_num)
-      AND f.departure_time>%(now)s AND f.departure_time>=original.departure_time
-      AND TIMESTAMPDIFF(SECOND,original.departure_time,f.departure_time)<=259200
+      AND f.departure_time>%(now)s AND {window}
       AND f.status IN ('Upcoming','Delayed')
       AND (%(agent)s IS NULL OR EXISTS (SELECT 1 FROM booking_agent_work_for w
           WHERE w.email=%(agent)s AND w.airline_name=f.airline_name))
-    HAVING remaining>0 ORDER BY f.departure_time,f.price,f.airline_name,f.flight_num""")
+    HAVING remaining>0 ORDER BY f.departure_time,f.price,f.airline_name,f.flight_num"""
+define('alternatives','Available same-airport departures within 72 hours of the selected departure.',
+       FARE_OPTIONS.format(window='f.departure_time>=original.departure_time\n      AND TIMESTAMPDIFF(SECOND,original.departure_time,f.departure_time)<=259200'))
+define('same_time','Compare available fares at the identical UTC departure.',
+       FARE_OPTIONS.format(window='f.departure_time=original.departure_time'))
 define('my_waitlist', 'Show the signed-in traveler their saved waitlist entries.', """
     SELECT f.airline_name,f.flight_num,f.departure_time,f.status FROM flight_waitlist w
     JOIN flight f ON f.airline_name=w.airline_name AND f.flight_num=w.flight_num
@@ -277,3 +280,15 @@ define('due_flights','Scheduled transitions due at this UTC instant.',
 define('advance_flight','Advance only a still-due flight and let the history trigger audit it.',
        """UPDATE flight SET status=CASE WHEN arrival_time<=%(at)s THEN 'Arrived' ELSE 'In progress' END
 WHERE airline_name=%(airline_name)s AND flight_num=%(flight_num)s AND """+DUE)
+
+define('owned_trip','Review one reservation belonging to the signed-in customer.',"""
+SELECT f.*,t.ticket_id FROM purchases p JOIN ticket t USING(ticket_id)
+JOIN flight f USING(airline_name,flight_num)
+WHERE p.customer_email=%(identity)s AND t.ticket_id=%(id)s""")
+define('locked_trip','Recheck ownership under the inventory lock.',Q['owned_trip']+' FOR UPDATE')
+define('unlink_agent','Remove attribution for this purchase only.',
+       'DELETE FROM purchase_agent_identity WHERE ticket_id=%(id)s AND customer_email=%(identity)s')
+define('cancel_trip','Remove the confirmed purchase.',
+       'DELETE FROM purchases WHERE ticket_id=%(id)s AND customer_email=%(identity)s')
+define('release_ticket','Keep shared imported tickets while any owner remains.',
+       'DELETE FROM ticket WHERE ticket_id=%(id)s AND NOT EXISTS (SELECT 1 FROM purchases WHERE ticket_id=%(id)s)')

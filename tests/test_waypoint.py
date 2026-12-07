@@ -1127,3 +1127,35 @@ def test_report_displays_inclusive_dates(client,role,identity,path):
     assert page.status_code==200
     assert b'2026-12-06 through 2026-12-06' in page.data
     assert b'end exclusive' not in page.data
+
+
+def test_calendar_cancel_compare(client,app,monkeypatch):
+    from blueprints import customer
+    with app.app_context():
+        t=one("""SELECT p.*,f.departure_time FROM purchases p JOIN ticket t USING(ticket_id)
+            JOIN flight f USING(airline_name,flight_num) WHERE flight_num=101 AND booking_agent_id IS NOT NULL LIMIT 1""")
+        execute('UPDATE flight SET price=500 WHERE flight_num=201')
+    path=f"/customer/tickets/{t['ticket_id']}/cancel"
+    month='/customer/calendar?month='+t['departure_time'].strftime('%Y-%m')
+    login(client)
+    assert client.get(path).status_code==404
+    assert post(client,path,dict(confirm='yes')).status_code==404
+    assert b'China Eastern 101' not in client.get(month).data
+    compare=client.get('/alternatives/China%20Eastern/101?match=exact').data
+    assert b'Waypoint Air 201' in compare and b'-195' in compare and b'Waypoint Air 202' not in compare
+    client=app.test_client()
+    login(client,identity=t['customer_email'])
+    assert b'China Eastern 101' in client.get(month).data
+    assert path.encode() in client.get('/customer/flights').data
+    assert b'Confirm cancellation' in client.get(path).data
+    assert client.post(path,data=dict(confirm='yes')).status_code==400
+    boundary=t['departure_time']-timedelta(hours=24)
+    monkeypatch.setattr(customer,'now',lambda:boundary+timedelta(seconds=1))
+    assert post(client,path,dict(confirm='yes')).status_code==409
+    monkeypatch.setattr(customer,'now',lambda:boundary)
+    assert post(client,path,dict(confirm='yes')).status_code==303
+    assert post(client,path,dict(confirm='yes')).status_code==404
+    assert b'China Eastern 101' not in client.get(month).data
+    with app.app_context():
+        for table in ('ticket','purchases','purchase_agent_identity'):
+            assert not one('SELECT * FROM '+table+' WHERE ticket_id=%(ticket_id)s',t)

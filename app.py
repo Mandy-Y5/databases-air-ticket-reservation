@@ -54,6 +54,7 @@ def create_app(config=None):
 
     @app.errorhandler(400)
     @app.errorhandler(403)
+    @app.errorhandler(409)
     @app.errorhandler(404)
     def error(error):return render_template('error.html',title='Let’s get you back on course',code=error.code,message=error.description),error.code
 

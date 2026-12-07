@@ -943,3 +943,67 @@ UPDATE flight SET status=CASE WHEN arrival_time<=%(at)s THEN 'Arrived' ELSE 'In 
 WHERE airline_name=%(airline_name)s AND flight_num=%(flight_num)s AND ((arrival_time<=%(at)s AND LOWER(status) IN ('upcoming','delayed','in progress'))
  OR (departure_time<=%(at)s AND LOWER(status) IN ('upcoming','delayed')))
 ```
+
+### owned_trip
+
+Review one reservation belonging to the signed-in customer.
+
+```sql
+SELECT f.*,t.ticket_id FROM purchases p JOIN ticket t USING(ticket_id)
+JOIN flight f USING(airline_name,flight_num)
+WHERE p.customer_email=%(identity)s AND t.ticket_id=%(id)s
+```
+
+### locked_trip
+
+Recheck ownership under the inventory lock.
+
+```sql
+SELECT f.*,t.ticket_id FROM purchases p JOIN ticket t USING(ticket_id)
+JOIN flight f USING(airline_name,flight_num)
+WHERE p.customer_email=%(identity)s AND t.ticket_id=%(id)s FOR UPDATE
+```
+
+### unlink_agent
+
+Remove attribution for this purchase only.
+
+```sql
+DELETE FROM purchase_agent_identity WHERE ticket_id=%(id)s AND customer_email=%(identity)s
+```
+
+### cancel_trip
+
+Remove the confirmed purchase.
+
+```sql
+DELETE FROM purchases WHERE ticket_id=%(id)s AND customer_email=%(identity)s
+```
+
+### release_ticket
+
+Keep shared imported tickets while any owner remains.
+
+```sql
+DELETE FROM ticket WHERE ticket_id=%(id)s AND NOT EXISTS (SELECT 1 FROM purchases WHERE ticket_id=%(id)s)
+```
+
+### same_time
+
+Compare available fares at the identical UTC departure.
+
+```sql
+SELECT f.airline_name,f.flight_num,f.departure_time,f.arrival_time,f.price, f.price-original.price AS difference,
+        a.seats-(SELECT COUNT(DISTINCT t.ticket_id) FROM ticket t JOIN purchases p USING(ticket_id)
+                 WHERE t.airline_name=f.airline_name AND t.flight_num=f.flight_num) AS remaining
+    FROM flight original JOIN flight f ON f.departure_airport=original.departure_airport
+        AND f.arrival_airport=original.arrival_airport
+    JOIN airplane a ON a.airline_name=f.airline_name AND a.airplane_id=f.airplane_id
+    WHERE original.airline_name=%(airline)s AND original.flight_num=%(number)s
+      AND (f.airline_name<>original.airline_name OR f.flight_num<>original.flight_num)
+      AND f.departure_time>%(now)s AND f.departure_time=original.departure_time
+      AND f.status IN ('Upcoming','Delayed')
+      AND (%(agent)s IS NULL OR EXISTS (SELECT 1 FROM booking_agent_work_for w
+          WHERE w.email=%(agent)s AND w.airline_name=f.airline_name))
+    HAVING remaining>0 ORDER BY f.departure_time,f.price,f.airline_name,f.flight_num
+```

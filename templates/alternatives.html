@@ -2,7 +2,9 @@
 {% from 'partials/icons.html' import icon %}
 {% macro comparison() %}
 <div class="standby alternatives">
-  <h1>Alternative departures</h1>
+  <h1>{{ title }}</h1>
+{% if exact %}<p>Same airports and exact UTC departure. Available alternatives are sorted by price. Selecting a flight does not change an existing booking.</p>
+<a class="return-link" href="{{ url_for('public.alternatives',airline=flight.airline_name,number=flight.flight_num) }}">See departures within 72 hours →</a>{% endif %}
   <section class="standby-card" aria-label="Original flight">
     <header><strong>{{ flight.airline_name }} {{ flight.flight_num }}</strong><span>Original flight</span></header>
     <div class="standby-route">
@@ -16,7 +18,7 @@
   <section class="comparison-list" aria-label="Available alternatives">
     {% if rows %}
     <h2>{{ rows|length }} alternative{{ 's' if rows|length!=1 }} available</h2>
-    <p>Same airports, departing within 72 hours of the original flight. All times are UTC.</p>
+    {% if not exact %}<p>Same airports, departing within 72 hours of the original flight. All times are UTC.</p>{% else %}<p>Differences are relative to the original fare in USD.</p>{% endif %}
     {% for f in rows %}
     <article class="standby-card comparison-row" data-alternative="{{ f.airline_name }} {{ f.flight_num }}">
       <div><h3>{{ f.airline_name }} {{ f.flight_num }}</h3>
@@ -32,7 +34,7 @@
     {% endfor %}
     {% else %}
     <div class="comparison-empty"><h2>No alternatives available</h2>
-      <p>We couldn’t find another flight you can book on this route within 72 hours of the original departure. Try another date or a nearby airport.</p>
+      {% if exact %}<p>No other available flight departs at exactly this time.</p>{% else %}<p>We couldn’t find another flight you can book on this route within 72 hours of the original departure. Try another date or a nearby airport.</p>{% endif %}
     </div>
     {% endif %}
     <a class="button button-secondary" href="{{ url_for('public.home') }}">Search other dates or airports {{ icon('arrow',16) }}</a>

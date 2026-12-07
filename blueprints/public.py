@@ -57,7 +57,9 @@ def alternatives(airline, number):
     flight = one(Q['flight'], key)
     if not flight:
         abort(404)
-    return render_template('alternatives.html', title='Alternative departures', flight=flight, rows=execute(Q['alternatives'], key))
+    exact=request.args.get('match')=='exact'
+    return render_template('alternatives.html', title='Compare prices' if exact else 'Alternative departures',
+        exact=exact,flight=flight,rows=execute(Q['same_time' if exact else 'alternatives'],key))
 
 
 @bp.get('/weekend')

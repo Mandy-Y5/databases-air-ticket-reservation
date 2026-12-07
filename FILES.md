@@ -138,3 +138,6 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 `instance/session-secret` is the automatically generated local session signing secret if SECRET_KEY is not set. MySQL data directories, live credentials, .env files, virtual environments, pytest caches and Python bytecode are excluded. Application data lives in the externally configured MySQL database, not in the source folder.
 
 No professor Part 2 SQL retrieval is implied by these filenames; this revision uses the supplied official professor Part 2 answer, with explicitly documented compatibility modifications. All three role backends use the same static query catalog and transaction helper.
+
+- templates/trip_calendar.html — monthly customer departure calendar
+- templates/cancel_trip.html — cancellation review and confirmation
