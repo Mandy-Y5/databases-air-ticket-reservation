@@ -14,7 +14,7 @@ The following checks use the supplied Part 3 specification and the final-class d
 | Agent (p. 4) | Assignment and existing customer required. Seed aggregate regression checks 19 sales and USD 1,242 commission over the full fixture period. Duplicate numeric IDs remain isolated by email. |
 | Staff (pp. 4–6) | Cross-airline requests and unauthorized Admin/Operator actions fail. The 30-day list excludes cancellations. Cancelled and All retain them. Seed revenue checks USD 7,565 direct and USD 12,420 assisted over the full fixture period. |
 | Live demo | test_final_demo_two_seats_shared_by_customer_and_agent exercises the staff denial, admin setup, both buyer roles and a rejected third purchase. See DECEMBER_DEMO_ZH.md for rehearsal. |
-| Submission (pp. 8–9) | All 62 registered query templates appear in USE_CASES.md. Human submissions and actual contribution claims remain unverified. |
+| Submission (pp. 8–9) | All 62 registered query templates appear in USE_CASES.md. The team statement is in [CONTRIBUTIONS_1207.md](CONTRIBUTIONS_1207.md). |
 
 121 tests passed independently on MySQL and MariaDB. Desktop and mobile browser checks covered required fields, reset, historical status and three role workspaces. Older counts and screenshots below describe earlier revisions. These checks cannot predict hidden grading cases.
 
@@ -57,7 +57,7 @@ The following checks use the supplied Part 3 specification and the final-class d
 | Application file descriptions | FILES.md |
 | Separate use-case/query document with brief explanations | USE_CASES.md; executable SQL catalog matches queries.py |
 | Team contributions | See [the team statement](CONTRIBUTIONS_1207.md) for reported work, proposed demo assignments and tool assistance. |
-| Team work plan and evaluation if working as two people | Confirm the work plan and submit the final evaluation. Submit code to Brightspace before your scheduled demo, by Dec 10 at the latest. |
+| Team work plan and evaluation if working as two people | Project 3, page 9, specifies a team work plan and an individual end-of-project evaluation. Submit code to Brightspace before your scheduled demo, by Dec 10 at the latest. |
 | Sign up and demonstrate/explain code | Student must arrange the instructor's slot and perform the demo; no formal presentation required by PDF |
 
 ## Schema and data provenance
