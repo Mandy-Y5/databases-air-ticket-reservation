@@ -167,3 +167,5 @@ This is a timetable simulation. Delayed does not change timestamps. There is no 
 My flights → Flight calendar groups all owned reservations by UTC departure day, including agent bookings. Select a day for details. Compare prices on a flight or upcoming ticket lists other bookable departures with identical airports and departure timestamp, cheapest first. The separate alternatives search covers the next 72 hours.
 
 Cancel ticket requires confirmation and at least 24 hours before scheduled departure (inclusive, UTC, Upcoming or Delayed). The transaction removes the owned purchase and agent attribution. A shared imported ticket stays occupied until its last owner cancels. Reports reflect remaining sales. No cancellation history, real refund or automatic waitlist promotion is provided. Airline cancellations remain separate.
+
+[Three customer demos with step-by-step Chinese instructions and English speaking notes](docs/CUSTOMER_DEMO_ZH_EN.pdf)
