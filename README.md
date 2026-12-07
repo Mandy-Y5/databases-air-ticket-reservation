@@ -120,11 +120,11 @@ Tests DROP/recreate only the deliberately guarded test database. Do not use a da
 - USE_CASES.md: required use cases, guards, exact query catalog and view/parameter explanations.
 - docs/PROJECT3_CHECKLIST.md: requirement review and remaining instructor-defined interpretation boundaries.
 - docs/OFFICIAL_SCHEMA_ALIGNMENT.md: exact teacher reference, compatibility changes and migration.
-- docs/CONTRIBUTIONS.md and docs/COLLABORATION_ZH.md: truthful history, proposed two-person workflow and fields to complete with actual contributions.
+- [Team contributions](docs/CONTRIBUTIONS_1207.md) records the team’s own estimates, proposed demo leads and Codex assistance.
 - docs/ACCEPTANCE_STUDY_GUIDE_ZH.pdf, CODE_QA_ZH.md, DEMO_GUIDE_ZH.md: updated Chinese rehearsal and source-based code explanations.
 - docs/TEST_RESULTS.txt: executed verification evidence.
 
-GitHub repository: https://github.com/Mandy-Y5/databases-air-ticket-reservation . It stays private; classmates need collaborator access and their own local database. Current team participation/invitation state is on GitHub. Update the actual two-person plan and evaluation before submission; do not invent teammate or AI-free authorship claims.
+GitHub repository: https://github.com/Mandy-Y5/databases-air-ticket-reservation . It stays private; classmates need collaborator access and their own local database.
 
 ### Registration checks (December 6)
 

@@ -32,8 +32,7 @@ Every delivered file and its responsibility is listed below. Page-specific templ
 | `docs/ACCEPTANCE_STUDY_GUIDE_ZH.pdf` | Rendered and visually checked current Chinese acceptance/demo/code-review booklet with browser screenshots. |
 | `docs/BUG_AUDIT_20261126.md` | Reproduced date-boundary defects, fixes and 44-test MySQL/MariaDB evidence. |
 | `docs/CODE_QA_ZH.md` | 30 likely code questions with source-specific Chinese answers and English one-sentence summaries. |
-| `docs/COLLABORATION_ZH.md` | Private GitHub collaborator access, independent teammate setup, branch/PR workflow and proposed honest team plan. |
-| `docs/CONTRIBUTIONS.md` | Truthful individual/AI-assistance statement without invented teammate work. |
+| `docs/CONTRIBUTIONS_1207.md` | Team-reported contributions, proposed demo leads and tool assistance. |
 | `docs/DEMO_GUIDE_ZH.md` | Complete Chinese rehearsal script, test accounts, negative cases, setup and recovery guidance. |
 | `docs/OFFICIAL_SCHEMA_ALIGNMENT.md` | Exact official core mapping, compatibility differences, server preparation, identity/inventory semantics and migration proof. |
 | `docs/PROJECT3_CHECKLIST.md` | Page-by-page Project 3 requirement/hand-in mapping, final fixes, evidence and explicitly retained uncertainties. |

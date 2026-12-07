@@ -56,7 +56,7 @@ The following checks use the supplied Part 3 specification and the final-class d
 | Source code | All Flask/Python, templates, assets, SQL, setup files and tests in package |
 | Application file descriptions | FILES.md |
 | Separate use-case/query document with brief explanations | USE_CASES.md; executable SQL catalog matches queries.py |
-| Team contributions | Both students must complete docs/CONTRIBUTIONS.md with actual work, including offline contributions and assistance. |
+| Team contributions | See [the team statement](CONTRIBUTIONS_1207.md) for reported work, proposed demo assignments and tool assistance. |
 | Team work plan and evaluation if working as two people | Confirm the work plan and submit the final evaluation. Submit code to Brightspace before your scheduled demo, by Dec 10 at the latest. |
 | Sign up and demonstrate/explain code | Student must arrange the instructor's slot and perform the demo; no formal presentation required by PDF |
 

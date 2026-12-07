@@ -218,7 +218,7 @@
 
 简短回答：按实际情况回答：我的旧 Project 2 作业是已有满分成果；后来拿到老师正式 Part 2 后，把网站改为正式结构。Web 实现、适配、测试和文档有 Codex 协助。同学实际参与的部分要按提交和真实分工记录，不能把既有代码说成完全独立手写，也不能替同学编造贡献。
 
-代码定位：reference/Professor_Part2_Official.sql；reference/project2_submission/；docs/CONTRIBUTIONS.md
+代码定位：reference/Professor_Part2_Official.sql；reference/project2_submission/；docs/CONTRIBUTIONS_1207.md
 
 英文一句话：The official schema is now the baseline; implementation assistance and real contributions are disclosed.
 
